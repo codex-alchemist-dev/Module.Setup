@@ -6,17 +6,16 @@ Status: first extraction (contracts and pure logic). Providers and host-bound pa
 
 ## Layout
 
-- `src/Module.Setup.Abstractions`: plan, template, verification and wizard contracts, canonicaliser and exit codes.
-- `src/Module.Setup`: validator, change planner, plan loader, secret-reference rules, template rules, verification rules.
-- `tests/Module.Setup.Tests`: unit tests.
+- `src/Cdax.Setup.Abstractions`: plan, template, verification and wizard contracts, canonicaliser and exit codes.
+- `src/Cdax.Setup`: validator, change planner, plan loader, secret-reference rules, template rules, verification rules.
+- `tests/Cdax.Setup.Tests`: unit tests.
 
 ## Build
 
 Requires the .NET SDK pinned in `global.json` (11.0.100).
 
-    dotnet format Module.Setup.sln --verify-no-changes
-    dotnet build -c Release
-    dotnet test -c Release
+    dotnet format src/Cdax.Setup/Cdax.Setup.csproj --verify-no-changes
+    dotnet test tests/Cdax.Setup.Tests/Cdax.Setup.Tests.csproj -c Release
 
 ## Licence
 

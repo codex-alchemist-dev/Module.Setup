@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>Cdax.Setup</RootNamespace>
+    <AssemblyName>Cdax.Setup</AssemblyName>
+    
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Cdax.Setup.Abstractions\Cdax.Setup.Abstractions.csproj" />
+  </ItemGroup>
+</Project>

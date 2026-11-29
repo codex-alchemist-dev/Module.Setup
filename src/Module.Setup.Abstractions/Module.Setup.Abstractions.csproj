@@ -1,9 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup>
-    <TargetFramework>net11.0</TargetFramework>
-    <RootNamespace>Module.Setup</RootNamespace>
-    <AssemblyName>Module.Setup.Abstractions</AssemblyName>
-    <!-- CA1716: namespace follows the package name (Module.Setup); "Module" is a VB keyword. Owner to confirm. -->
-    <NoWarn>$(NoWarn);CA1716</NoWarn>
-  </PropertyGroup>
-</Project>
