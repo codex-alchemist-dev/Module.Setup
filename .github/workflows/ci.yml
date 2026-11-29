@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-test-format:
+    name: Build, test and format (.NET 11)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Format check
+        run: |
+          for p in src/Cdax.Setup.Abstractions/Cdax.Setup.Abstractions.csproj src/Cdax.Setup/Cdax.Setup.csproj tests/Cdax.Setup.Tests/Cdax.Setup.Tests.csproj; do
+            dotnet format "$p" --verify-no-changes
+          done
+      - name: Build (Release)
+        run: dotnet build src/Cdax.Setup/Cdax.Setup.csproj -c Release
+      - name: Test (Release)
+        run: dotnet test tests/Cdax.Setup.Tests/Cdax.Setup.Tests.csproj -c Release
