@@ -11,5 +11,12 @@
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <IsAotCompatible>true</IsAotCompatible>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+  <PropertyGroup>
+    <!-- Supported targets: net10.0 (LTS, blocking) and net11.0 (stable, blocking).
+         net12.0 (preview) is added only when IncludeNet12=true, e.g. in the advisory CI row. -->
+    <CdaxTargetFrameworks>net10.0;net11.0</CdaxTargetFrameworks>
+    <CdaxTargetFrameworks Condition="'$(IncludeNet12)' == 'true'">$(CdaxTargetFrameworks);net12.0</CdaxTargetFrameworks>
   </PropertyGroup>
 </Project>

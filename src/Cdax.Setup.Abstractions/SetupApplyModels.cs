@@ -3,14 +3,23 @@ namespace Cdax.Setup;
 /// <summary>The entry path a plan came in through (doc 45 section 1.2). The audit row records it by its wire name.</summary>
 public enum SetupEntryPath
 {
+    /// <summary>The interactive wizard.</summary>
     Wizard,
+
+    /// <summary>Command-line flags.</summary>
     Cli,
+
+    /// <summary>The declarative setup file.</summary>
     File,
+
+    /// <summary>The API.</summary>
     Api,
+
+    /// <summary>Environment variables.</summary>
     Env,
 }
 
-/// <summary>Input to <see cref="SetupApplier.ApplyAsync"/>.</summary>
+/// <summary>Input to <c>SetupApplier.ApplyAsync</c>.</summary>
 /// <param name="Plan">The normalized plan from the loader. Validation normalizes it in place, as the loader does.</param>
 /// <param name="PlanHash">The hash the operator was given at the dry run. Apply refuses unless it matches the plan.</param>
 /// <param name="EntryPath">The door the plan came through.</param>

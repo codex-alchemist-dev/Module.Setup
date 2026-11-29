@@ -20,6 +20,10 @@ public static class SetupChangeView
     /// <summary>Name fragments that mark a settings key as secret-typed. Matched case-insensitively.</summary>
     private static readonly string[] _secretNameFragments = ["secret", "credential", "password", "token"];
 
+    /// <summary>Builds the display row for one change. Secret values are hidden.</summary>
+    /// <param name="change">The planner's change.</param>
+    /// <returns>The display row.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="change"/> has a change kind this view does not know.</exception>
     public static SetupReportChange ToChange(SetupChange change) => new()
     {
         Path = change.Path,
@@ -34,6 +38,9 @@ public static class SetupChangeView
         Planned = Show(change.Path, change.PlannedValue),
     };
 
+    /// <summary>Builds the display row for one validation issue. A hold has severity "hold"; any other issue is "error".</summary>
+    /// <param name="issue">The validation issue.</param>
+    /// <returns>The display row.</returns>
     public static SetupReportIssue ToIssue(SetupValidationIssue issue) => new()
     {
         Severity = issue.Severity == SetupIssueSeverity.Hold ? "hold" : "error",

@@ -6,9 +6,16 @@ namespace Cdax.Setup;
 /// </summary>
 public enum SetupCheckStatus
 {
+    /// <summary>The check passed.</summary>
     Green,
+
+    /// <summary>The check passed with a condition the operator must acknowledge.</summary>
     Amber,
+
+    /// <summary>The check failed. Setup cannot complete while any check is red.</summary>
     Red,
+
+    /// <summary>The check could not run in this build. It counts as amber, never as green.</summary>
     NotEvaluated,
 }
 
@@ -18,10 +25,21 @@ public enum SetupCheckStatus
 /// </summary>
 public sealed record SetupCheckResult(SetupCheckStatus Status, string Message, string? Remediation = null)
 {
+    /// <summary>A passing result.</summary>
+    /// <param name="message">The message that names the check and the rule.</param>
+    /// <returns>A green result.</returns>
     public static SetupCheckResult Green(string message) => new(SetupCheckStatus.Green, message);
 
+    /// <summary>A result that needs the operator to acknowledge it.</summary>
+    /// <param name="message">The message that names the check and the rule.</param>
+    /// <param name="remediation">What the operator can change, or null.</param>
+    /// <returns>An amber result.</returns>
     public static SetupCheckResult Amber(string message, string? remediation = null) => new(SetupCheckStatus.Amber, message, remediation);
 
+    /// <summary>A failing result.</summary>
+    /// <param name="message">The message that names the check and the rule.</param>
+    /// <param name="remediation">What the operator can change, or null.</param>
+    /// <returns>A red result.</returns>
     public static SetupCheckResult Red(string message, string? remediation = null) => new(SetupCheckStatus.Red, message, remediation);
 
     /// <summary>A check this build does not run. The reason says what is missing, for example "needs the Host adapter".</summary>
