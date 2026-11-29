@@ -81,7 +81,7 @@ public static class GitTemplateCatalogParser
     }
 
     /// <summary>Checks one entry and adds an error per failing key.</summary>
-    internal static void CheckEntry(GitTemplateEntry entry, string path, IReadOnlyList<string> allowedSchemes, List<SetupValidationIssue> issues)
+    public static void CheckEntry(GitTemplateEntry entry, string path, IReadOnlyList<string> allowedSchemes, List<SetupValidationIssue> issues)
     {
         if (!SetupPlanValidator.IsTemplateId(entry.Id))
         {
