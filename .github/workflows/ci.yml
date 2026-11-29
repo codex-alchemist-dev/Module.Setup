@@ -10,9 +10,30 @@ permissions:
   contents: read
 
 jobs:
-  build-test-format:
-    name: Build, test and format (.NET 11)
+  build-test:
+    name: ${{ matrix.label }}
     runs-on: ubuntu-latest
+    # net12.0 is a preview target: its failures are reported but do not block the merge.
+    continue-on-error: ${{ matrix.advisory }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - tfm: net10.0
+            label: Build and test (.NET 10, LTS)
+            advisory: false
+            format: false
+            include12: false
+          - tfm: net11.0
+            label: Build, test and format (.NET 11, stable)
+            advisory: false
+            format: true
+            include12: false
+          - tfm: net12.0
+            label: Build and test (.NET 12, preview, advisory)
+            advisory: true
+            format: false
+            include12: true
     steps:
       - uses: actions/checkout@v4
         with:
@@ -20,12 +41,19 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
+          dotnet-version: |
+            10.0.x
+            11.0.x
+      - name: Drop SDK pin for the preview row
+        if: matrix.include12
+        run: rm -f global.json
       - name: Format check
+        if: matrix.format
         run: |
           for p in src/Cdax.Setup.Abstractions/Cdax.Setup.Abstractions.csproj src/Cdax.Setup/Cdax.Setup.csproj tests/Cdax.Setup.Tests/Cdax.Setup.Tests.csproj; do
             dotnet format "$p" --verify-no-changes
           done
       - name: Build (Release)
-        run: dotnet build src/Cdax.Setup/Cdax.Setup.csproj -c Release
+        run: dotnet build src/Cdax.Setup/Cdax.Setup.csproj -c Release -f ${{ matrix.tfm }} -p:IncludeNet12=${{ matrix.include12 }}
       - name: Test (Release)
-        run: dotnet test tests/Cdax.Setup.Tests/Cdax.Setup.Tests.csproj -c Release
+        run: dotnet test tests/Cdax.Setup.Tests/Cdax.Setup.Tests.csproj -c Release -f ${{ matrix.tfm }} -p:IncludeNet12=${{ matrix.include12 }}

@@ -49,20 +49,25 @@ public sealed class SetupReportIssue
     /// <summary>error or hold.</summary>
     public string Severity { get; init; } = "";
 
+    /// <summary>The dotted key path, or a flag name for a usage error.</summary>
     public string Path { get; init; } = "";
 
+    /// <summary>The message. It names the rule and never carries a value.</summary>
     public string Message { get; init; } = "";
 }
 
 /// <summary>One dry-run change. <see cref="Current"/> and <see cref="Planned"/> are display text, with secrets hidden.</summary>
 public sealed class SetupReportChange
 {
+    /// <summary>The dotted leaf path of the changed key.</summary>
     public string Path { get; init; } = "";
 
     /// <summary>create, update or remove.</summary>
     public string Kind { get; init; } = "";
 
+    /// <summary>The current value as display text, or null when there is none.</summary>
     public string? Current { get; init; }
 
+    /// <summary>The planned value as display text, or null for a remove.</summary>
     public string? Planned { get; init; }
 }

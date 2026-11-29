@@ -9,6 +9,9 @@ public sealed record SetupWizardReview(int ExitCode, string? PlanHash, IReadOnly
 /// <summary>Turns a <see cref="SetupReport"/> into the text lines a front end shows. The CLI and a terminal UI each supply their own.</summary>
 public interface ISetupReportRenderer
 {
+    /// <summary>Renders a report as the text lines a front end shows.</summary>
+    /// <param name="report">The report to render.</param>
+    /// <returns>The lines, in display order.</returns>
     IReadOnlyList<string> RenderLines(SetupReport report);
 }
 

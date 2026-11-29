@@ -7,6 +7,7 @@ namespace Cdax.Setup;
 [Flags]
 public enum SetupDoors
 {
+    /// <summary>No door was used.</summary>
     None = 0,
 
     /// <summary>The declarative file, <c>bazaar-setup.json</c>.</summary>

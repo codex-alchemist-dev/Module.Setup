@@ -31,6 +31,7 @@ public sealed record WizardQuestion
     /// <summary>The question text, ready to show.</summary>
     public required string Prompt { get; init; }
 
+    /// <summary>How the answer is given. A UI picks its widget from this.</summary>
     public required WizardQuestionKind Kind { get; init; }
 
     /// <summary>The answer an empty entry takes. Null means there is none. For <see cref="WizardQuestionKind.Confirm"/> it is "yes" or "no".</summary>

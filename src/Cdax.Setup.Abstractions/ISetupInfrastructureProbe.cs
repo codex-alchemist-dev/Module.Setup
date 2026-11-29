@@ -3,9 +3,16 @@ namespace Cdax.Setup;
 /// <summary>What a service probe found. <see cref="Unavailable"/> means the probe could not look, which is never green.</summary>
 public enum SetupProbeOutcome
 {
+    /// <summary>The service is healthy. The check reports green.</summary>
     Healthy,
+
+    /// <summary>The service works with a problem. The check reports amber.</summary>
     Degraded,
+
+    /// <summary>The service failed the check. The check reports red.</summary>
     Failed,
+
+    /// <summary>The probe could not look at the service. The check is not evaluated, and never green.</summary>
     Unavailable,
 }
 

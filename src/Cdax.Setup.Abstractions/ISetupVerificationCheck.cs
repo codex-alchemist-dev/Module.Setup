@@ -22,6 +22,9 @@ public interface ISetupVerificationCheck
 /// </summary>
 public sealed class SetupVerificationContext
 {
+    /// <summary>Creates a context for a validated plan.</summary>
+    /// <param name="plan">The validated plan the checks read.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="plan"/> is null.</exception>
     public SetupVerificationContext(SetupPlan plan)
     {
         ArgumentNullException.ThrowIfNull(plan);

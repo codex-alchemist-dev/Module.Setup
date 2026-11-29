@@ -13,6 +13,11 @@ public sealed record SetupChangeSet(string PlanHash, IReadOnlyList<SetupChange> 
 /// </summary>
 public static class SetupChangePlanner
 {
+    /// <summary>Computes the changes that applying <paramref name="plan"/> would make to <paramref name="current"/>.</summary>
+    /// <param name="plan">The normalized plan.</param>
+    /// <param name="current">The current state to compare against.</param>
+    /// <returns>The plan hash and the sorted change list.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="plan"/> or <paramref name="current"/> is null.</exception>
     public static SetupChangeSet Compute(SetupPlan plan, SetupStateSnapshot current)
     {
         ArgumentNullException.ThrowIfNull(plan);

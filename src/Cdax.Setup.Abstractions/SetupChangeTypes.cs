@@ -23,6 +23,9 @@ public sealed record SetupChange(string Path, SetupChangeKind Kind, string? Curr
 /// <summary>The current state, as canonical leaf values keyed by the same paths the plan uses. An empty snapshot is an empty install.</summary>
 public sealed class SetupStateSnapshot
 {
+    /// <summary>Creates a snapshot from canonical leaf values keyed by dotted path.</summary>
+    /// <param name="leafValues">The canonical text of each leaf, keyed by its dotted path.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="leafValues"/> is null.</exception>
     public SetupStateSnapshot(IReadOnlyDictionary<string, string> leafValues)
     {
         ArgumentNullException.ThrowIfNull(leafValues);

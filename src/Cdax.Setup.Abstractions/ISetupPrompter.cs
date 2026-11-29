@@ -3,17 +3,29 @@ namespace Cdax.Setup;
 /// <summary>How serious a line shown to the operator is. A console ignores it; a terminal UI may colour it.</summary>
 public enum SetupMessageKind
 {
+    /// <summary>An ordinary line of information.</summary>
     Info,
+
+    /// <summary>A line that needs the operator's attention but does not stop the wizard.</summary>
     Warning,
+
+    /// <summary>A line that reports a failure or a refused entry.</summary>
     Error,
 }
 
 /// <summary>Where the wizard is, for a progress bar.</summary>
 public enum SetupProgressPhase
 {
+    /// <summary>The wizard is asking the operator questions.</summary>
     Questions,
+
+    /// <summary>The wizard is showing the dry-run review.</summary>
     Review,
+
+    /// <summary>The wizard is applying the plan.</summary>
     Applying,
+
+    /// <summary>The wizard has finished.</summary>
     Finished,
 }
 
@@ -31,6 +43,9 @@ public sealed class SetupSecretInput : IDisposable
 {
     private readonly char[] _value;
 
+    /// <summary>Copies the secret into a buffer that <see cref="Dispose"/> clears.</summary>
+    /// <param name="value">The secret text the operator typed.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="value"/> is null.</exception>
     public SetupSecretInput(string value)
     {
         ArgumentNullException.ThrowIfNull(value);
@@ -38,10 +53,14 @@ public sealed class SetupSecretInput : IDisposable
     }
 
     /// <summary>The value, for the one call that stores it. Do not log it, show it or keep it.</summary>
+    /// <returns>The secret text.</returns>
     public string Reveal() => new(_value);
 
+    /// <summary>Clears the buffer. Calling it more than once is safe.</summary>
     public void Dispose() => Array.Clear(_value);
 
+    /// <summary>Returns a placeholder. The secret value is never shown.</summary>
+    /// <returns>The text "(secret)".</returns>
     public override string ToString() => "(secret)";
 }
 

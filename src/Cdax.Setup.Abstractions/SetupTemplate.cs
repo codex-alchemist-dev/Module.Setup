@@ -6,7 +6,7 @@ namespace Cdax.Setup;
 /// A company template (doc 45 section 1.8): a versioned folder that is an input to the setup plan, never a copy of a live
 /// company. It holds structure and presets only. The loader rejects secrets and references to them, GC messages, Soul
 /// instances and memories, personal data, an owner identity, and provider or GitHub account keys (see
-/// <see cref="TemplateContentRules"/>).
+/// <c>TemplateContentRules</c>).
 /// </summary>
 /// <remarks>
 /// Lists that are sets (modules, GC types, Soul presets, roles, role charter paths) are normalized to sorted, distinct order when
