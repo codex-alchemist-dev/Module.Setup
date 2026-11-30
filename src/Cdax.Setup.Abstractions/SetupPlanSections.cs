@@ -49,6 +49,7 @@ public static class SetupPlanSections
         new("company", ["company"], [13]),
         new("modules", ["modules"], [14]),
         new("network", ["network"], [15]),
+        new("signin", ["signin"], [15]),
         new("settings", ["settings"], []),
     ];
 

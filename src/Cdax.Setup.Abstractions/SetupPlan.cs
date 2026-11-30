@@ -52,6 +52,13 @@ public sealed class SetupPlan
     public SetupNetworkSection Network { get; init; } = new();
 
     /// <summary>
+    /// The sign-in relying-party id and the origins the sign-in page may be served from. The shipped default is the
+    /// loopback pair, so the owner can sign in on the server machine and no operator domain is assumed. Serialized as <c>signin</c>.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonPropertyName("signin")]
+    public SetupSignInSection SignIn { get; init; } = new();
+
+    /// <summary>
     /// Host-defined sections, keyed by extension key (see <see cref="ISetupPlanExtension"/>). The library holds each value as raw JSON
     /// and never interprets it; the host registers the keys it accepts. A key with no registered extension is an error. Serialized
     /// under the top-level plan key <c>extensions</c>, and part of the canonical form and hash like every other key.
@@ -276,4 +283,26 @@ public sealed class SetupNetworkSection
 
     /// <summary>Maps to the registry key host.status.port. Must be 1 to 65535 in a plan.</summary>
     public int StatusPort { get; init; } = 8443;
+}
+
+/// <summary>The sign-in relying-party id and origins. Passkeys are bound to the relying-party id.</summary>
+public sealed class SetupSignInSection
+{
+    /// <summary>The loopback relying-party id.</summary>
+    public const string DefaultRpId = "localhost";
+
+    /// <summary>The loopback origin of the sign-in page on the server machine.</summary>
+    public const string DefaultOrigin = "http://localhost:7390";
+
+    /// <summary>The most origins a plan may list.</summary>
+    public const int MaxOrigins = 8;
+
+    /// <summary>A bare host name: no scheme, port or path, and not an IP address. Changing it later invalidates every registered passkey. Shipped default: <c>localhost</c>.</summary>
+    public string RpId { get; init; } = DefaultRpId;
+
+    /// <summary>
+    /// The origins the sign-in page is served from. Each is https, or http only for <c>localhost</c>, has no path, and has a host equal to
+    /// <see cref="RpId"/> or a subdomain of it. Normalized to a sorted, distinct list. Shipped default: <see cref="DefaultOrigin"/>.
+    /// </summary>
+    public List<string> Origins { get; init; } = [DefaultOrigin];
 }
