@@ -9,13 +9,12 @@ namespace Cdax.Setup;
 /// </summary>
 internal static class TemplateDocumentWalker
 {
-    /// <summary>The keys each object may hold, by schema path. Paths not listed are free-form (settings and preset maps).</summary>
+    /// <summary>The keys each object may hold, by schema path. Paths not listed are free-form (the settings and extensions blocks).</summary>
     private static readonly Dictionary<string, string[]> _allowedKeys = new(StringComparer.Ordinal)
     {
         [""] =
         [
-            "schemaVersion", "version", "id", "modules", "settings", "roles", "gcTypes", "kanbanColumns",
-            "calendarPresets", "quotaPresets", "soulPresets", "seeds",
+            "schemaVersion", "version", "id", "modules", "settings", "roles", "extensions", "seeds",
         ],
         ["roles[]"] = ["id", "displayName", "permissions"],
         ["seeds"] = ["constitutionDraft", "roleCharters", "vaultLayout"],
@@ -25,13 +24,13 @@ internal static class TemplateDocumentWalker
     private static readonly string[] _requiredPaths = ["schemaVersion", "version", "id", "modules"];
 
     /// <summary>Walks the whole document, adding one issue per problem found.</summary>
-    public static void Walk(JsonElement root, List<SetupValidationIssue> issues)
+    public static void Walk(JsonElement root, List<SetupValidationIssue> issues, IReadOnlyList<SetupDeniedName>? extraNames = null)
     {
-        WalkElement(root, string.Empty, string.Empty, issues);
+        WalkElement(root, string.Empty, string.Empty, issues, extraNames);
         CheckRequired(root, issues);
     }
 
-    private static void WalkElement(JsonElement element, string schemaPath, string displayPath, List<SetupValidationIssue> issues)
+    private static void WalkElement(JsonElement element, string schemaPath, string displayPath, List<SetupValidationIssue> issues, IReadOnlyList<SetupDeniedName>? extraNames)
     {
         switch (element.ValueKind)
         {
@@ -47,7 +46,7 @@ internal static class TemplateDocumentWalker
                         continue;
                     }
 
-                    WalkElement(item, schemaPath + "[]", itemPath, issues);
+                    WalkElement(item, schemaPath + "[]", itemPath, issues, extraNames);
                 }
 
                 return;
@@ -61,12 +60,12 @@ internal static class TemplateDocumentWalker
                 return;
 
             case JsonValueKind.Object:
-                WalkObject(element, schemaPath, displayPath, issues);
+                WalkObject(element, schemaPath, displayPath, issues, extraNames);
                 return;
         }
     }
 
-    private static void WalkObject(JsonElement element, string schemaPath, string displayPath, List<SetupValidationIssue> issues)
+    private static void WalkObject(JsonElement element, string schemaPath, string displayPath, List<SetupValidationIssue> issues, IReadOnlyList<SetupDeniedName>? extraNames)
     {
         _allowedKeys.TryGetValue(schemaPath, out var allowed);
         var seen = new HashSet<string>(StringComparer.Ordinal);
@@ -81,7 +80,7 @@ internal static class TemplateDocumentWalker
                 continue;
             }
 
-            var category = TemplateContentRules.KeyCategory(property.Name);
+            var category = TemplateContentRules.KeyCategory(property.Name, extraNames);
             if (category is not null)
             {
                 issues.Add(new SetupValidationIssue(
@@ -113,7 +112,7 @@ internal static class TemplateDocumentWalker
                 continue;
             }
 
-            WalkElement(property.Value, childSchema, childDisplay, issues);
+            WalkElement(property.Value, childSchema, childDisplay, issues, extraNames);
         }
     }
 

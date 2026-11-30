@@ -26,6 +26,7 @@ public sealed class NamingOptionsTests
             defaults.ModulePrefix, defaults.ConfigFileName, defaults.SecretScheme, defaults.EnvironmentPrefix, defaults.TemplateHashHeader,
         };
 
+        // The one place the host name appears: the assertion that no default carries it (doc 85 P-02).
         Assert.All(values, value => Assert.DoesNotContain("bazaar", value, StringComparison.OrdinalIgnoreCase));
     }
 
@@ -33,7 +34,7 @@ public sealed class NamingOptionsTests
     public void DefaultAcceptsNeutralModuleNamesOnly()
     {
         Assert.True(SetupPlanValidator.IsModuleName("App.Thing", SetupNamingOptions.Default));
-        Assert.False(SetupPlanValidator.IsModuleName("Bazaar.GC", SetupNamingOptions.Default));
+        Assert.False(SetupPlanValidator.IsModuleName("Other.Thing", SetupNamingOptions.Default));
     }
 
     [Fact]
@@ -42,7 +43,7 @@ public sealed class NamingOptionsTests
         var naming = new SetupNamingOptions { ModulePrefix = "Acme" };
 
         Assert.True(SetupPlanValidator.IsModuleName("Acme.Thing", naming));
-        Assert.False(SetupPlanValidator.IsModuleName("Bazaar.GC", naming));
+        Assert.False(SetupPlanValidator.IsModuleName("Other.Thing", naming));
     }
 
     [Fact]

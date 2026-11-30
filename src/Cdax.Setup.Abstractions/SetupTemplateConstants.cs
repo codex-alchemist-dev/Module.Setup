@@ -24,15 +24,6 @@ public static class SetupTemplateConstants
     /// <summary>The most seed files one template may name.</summary>
     public const int MaxSeedFiles = 64;
 
-    /// <summary>The most roles, GC types, Soul presets or modules one template may list.</summary>
+    /// <summary>The most roles or modules one template may list.</summary>
     public const int MaxListEntries = 64;
-
-    /// <summary>The most presets one calendar or quota section may hold, and the most keys one preset may hold.</summary>
-    public const int MaxPresets = 64;
-
-    /// <summary>The Kanban columns used when a template does not list any (doc 45 section 1.8).</summary>
-    public static readonly string[] DefaultKanbanColumns = ["Backlog", "Ready", "In progress", "Review", "Done"];
-
-    /// <summary>The status that Kanban marks automatically (doc 12). A template may not list it as a column.</summary>
-    public const string BlockedColumn = "Blocked";
 }

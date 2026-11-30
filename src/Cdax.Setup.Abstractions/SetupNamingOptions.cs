@@ -1,9 +1,9 @@
 namespace Cdax.Setup;
 
 /// <summary>
-/// Host-supplied naming for setup plans, templates and their files (doc 85 P-02). A library does not carry a host's name: the
-/// host passes its own values, and the defaults here are neutral. Every value is a literal the host may change once, at its
-/// composition root, and the same instance must be used for every call in one process.
+/// Host-supplied naming and vocabulary for setup plans, templates and their files (doc 85 P-01, P-02). A library does not carry a
+/// host's name or domain terms: the host passes its own values and extensions, and the defaults here are neutral. Every value is
+/// set once, at the host's composition root, and the same instance must be used for every call in one process.
 /// </summary>
 /// <remarks>
 /// Changing a value changes what the library accepts and what it writes. A host that wants the names of an earlier release
@@ -40,4 +40,31 @@ public sealed record SetupNamingOptions
     /// hashes under an older header keeps that header here. Default <c>cdax-template-hash/v1</c>.
     /// </summary>
     public string TemplateHashHeader { get; init; } = "cdax-template-hash/v1";
+
+    /// <summary>
+    /// The plan extensions this host accepts under <c>extensions</c>. A plan key with no registered extension is an error
+    /// ("unknown extension"). Default: none.
+    /// </summary>
+    public IReadOnlyList<ISetupPlanExtension> PlanExtensions { get; init; } = [];
+
+    /// <summary>
+    /// The template extensions this host accepts under <c>extensions</c>. A template key with no registered extension is an error.
+    /// Default: none.
+    /// </summary>
+    public IReadOnlyList<ISetupTemplateExtension> TemplateExtensions { get; init; } = [];
+
+    /// <summary>
+    /// Extra key names a template may never contain, added to the built-in secret, personal-data, owner and account rules
+    /// (<c>TemplateContentRules</c>). The built-in rules cannot be removed. Default: none.
+    /// </summary>
+    public IReadOnlyList<SetupDeniedName> TemplateDeniedNames { get; init; } = [];
+
+    /// <summary>
+    /// The mail back end ids an enabled <c>email.backend</c> may name. Default: <see cref="SetupSettingProjection.MailBackends"/>.
+    /// A host with its own built-in client lists its id here.
+    /// </summary>
+    public IReadOnlyList<string> MailBackends { get; init; } = SetupSettingProjection.MailBackends;
+
+    /// <summary>The model source catalogue a plan's <c>models.sources</c> are checked against. Default: <see cref="ModelSourceCatalogue.Default"/>.</summary>
+    public IModelSourceCatalogue ModelSources { get; init; } = ModelSourceCatalogue.Default;
 }

@@ -4,15 +4,13 @@ namespace Cdax.Setup;
 
 /// <summary>
 /// A company template (doc 45 section 1.8): a versioned folder that is an input to the setup plan, never a copy of a live
-/// company. It holds structure and presets only. The loader rejects secrets and references to them, GC messages, Soul
-/// instances and memories, personal data, an owner identity, and provider or GitHub account keys (see
-/// <c>TemplateContentRules</c>).
+/// company. It holds structure and presets only. The loader rejects secrets and references to them, personal data, an owner
+/// identity, and provider or account keys, plus any extra names the host denies (see <c>TemplateContentRules</c>).
 /// </summary>
 /// <remarks>
-/// Lists that are sets (modules, GC types, Soul presets, roles, role charter paths) are normalized to sorted, distinct order when
-/// the template is loaded, so the order in the file does not change the template hash. Kanban columns keep their order.
-/// A template has no field that activates an agent: a Soul preset is behavioural only (doc 07), and the Constitution must be
-/// accepted before any Soul activates (doc 24).
+/// Lists that are sets (modules, roles, role charter paths) are normalized to sorted, distinct order when the template is loaded,
+/// so the order in the file does not change the template hash. Domain content belongs to the host: it registers
+/// <see cref="ISetupTemplateExtension"/> values and the template carries them under <c>extensions</c>.
 /// </remarks>
 public sealed class SetupTemplate
 {
@@ -34,20 +32,12 @@ public sealed class SetupTemplate
     /// <summary>Role definitions, including custom roles. Permissions are opaque strings with no behaviour attached here.</summary>
     public List<SetupTemplateRole> Roles { get; init; } = [];
 
-    /// <summary>GC type names to register (doc 01). Names only.</summary>
-    public List<string> GcTypes { get; init; } = [];
-
-    /// <summary>Kanban columns in order. Blocked is marked automatically (doc 12) and is never a listed column.</summary>
-    public List<string> KanbanColumns { get; init; } = [.. SetupTemplateConstants.DefaultKanbanColumns];
-
-    /// <summary>Named calendar presets (doc 24). Each holds opaque scalar values; only the shape is checked.</summary>
-    public Dictionary<string, Dictionary<string, JsonElement>> CalendarPresets { get; init; } = [];
-
-    /// <summary>Named quota presets (doc 09). Each holds opaque scalar values; only the shape is checked.</summary>
-    public Dictionary<string, Dictionary<string, JsonElement>> QuotaPresets { get; init; } = [];
-
-    /// <summary>Behavioural Soul preset ids to offer (doc 07). A preset never activates an agent.</summary>
-    public List<string> SoulPresets { get; init; } = [];
+    /// <summary>
+    /// Host-defined content, keyed by extension key (see <see cref="ISetupTemplateExtension"/>). Raw JSON the library never
+    /// interprets. A key with no registered extension is an error. The deny-list and the secret-reference scan apply to every key
+    /// and string inside it. Part of the template hash.
+    /// </summary>
+    public Dictionary<string, JsonElement> Extensions { get; init; } = [];
 
     /// <summary>The Markdown seed files that become Vault files when the template is applied (doc 18).</summary>
     public SetupTemplateSeeds Seeds { get; init; } = new();
@@ -69,7 +59,7 @@ public sealed class SetupTemplateRole
 /// <summary>The seed files a template names, each a relative path inside the template folder. Every seed is optional.</summary>
 public sealed class SetupTemplateSeeds
 {
-    /// <summary>A relative Markdown path to the Constitution draft (doc 24).</summary>
+    /// <summary>A relative Markdown path to a charter draft.</summary>
     public string? ConstitutionDraft { get; init; }
 
     /// <summary>Relative Markdown paths to role charters. Normalized to sorted, distinct order.</summary>

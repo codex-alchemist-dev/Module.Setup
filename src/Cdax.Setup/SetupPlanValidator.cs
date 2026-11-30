@@ -66,10 +66,10 @@ public static partial class SetupPlanValidator
 
         ValidateBackups(plan.Backups, issues);
         ValidateBackupSettings(plan, registry, issues);
-        ValidateEmail(plan, issues);
+        ValidateEmail(plan, issues, naming);
         ValidateModels(plan.Models, issues, naming);
         ValidateCompany(plan.Company, issues);
-        ValidateFirstRun(plan.FirstRun, issues);
+        ValidateExtensions(plan, naming, issues);
         ValidateStorage(plan, issues);
         NormalizeModules(plan, issues, naming);
         ValidateNetwork(plan, registry, issues);
@@ -154,43 +154,13 @@ public static partial class SetupPlanValidator
         || path.StartsWith(@"\\", StringComparison.Ordinal)
         || (path.Length >= 3 && char.IsAsciiLetter(path[0]) && path[1] == ':' && path[2] is '\\' or '/');
 
-    private static void ValidateFirstRun(SetupFirstRunSection firstRun, List<SetupValidationIssue> issues)
-    {
-        if (IsBlank(firstRun.GeneralGcTitle) || firstRun.GeneralGcTitle.Length > _maxNameLength)
-        {
-            issues.Add(Error("firstRun.generalGcTitle", $"must be 1 to {_maxNameLength} characters."));
-        }
-
-        if (IsBlank(firstRun.DefaultAgentName) || firstRun.DefaultAgentName.Length > _maxNameLength)
-        {
-            issues.Add(Error("firstRun.defaultAgentName", $"must be 1 to {_maxNameLength} characters."));
-        }
-
-        if (firstRun.DefaultAgentPurpose is null || firstRun.DefaultAgentPurpose.Length > 500)
-        {
-            issues.Add(Error("firstRun.defaultAgentPurpose", "must be at most 500 characters."));
-        }
-
-        if (firstRun.DefaultAgentProfile is null || !SlugRegex().IsMatch(firstRun.DefaultAgentProfile))
-        {
-            issues.Add(Error("firstRun.defaultAgentProfile", "must be a lower-case profile name, for example balanced."));
-        }
-
-        var seen = new HashSet<string>(StringComparer.Ordinal);
-        for (var i = 0; i < firstRun.DefaultAgentSources.Count; i++)
-        {
-            var id = firstRun.DefaultAgentSources[i];
-            var path = $"firstRun.defaultAgentSources[{i}]";
-            if (id is null || !SlugRegex().IsMatch(id))
-            {
-                issues.Add(Error(path, "must be a lower-case model source id."));
-            }
-            else if (!seen.Add(id))
-            {
-                issues.Add(Error(path, "is listed twice."));
-            }
-        }
-    }
+    /// <summary>
+    /// Every key under <c>extensions</c> must be a registered extension, and the extension checks its own value. An unregistered key
+    /// is an error, so nothing is silently ignored. Registering the same key twice, or a key that is not lower camel case, is a host
+    /// programming error and throws.
+    /// </summary>
+    private static void ValidateExtensions(SetupPlan plan, SetupNamingOptions naming, List<SetupValidationIssue> issues) =>
+        SetupExtensionChecks.Run(plan.Extensions, naming.PlanExtensions, issues);
 
     private static void ValidateInstall(SetupInstallSection install, List<SetupValidationIssue> issues)
     {
@@ -240,11 +210,6 @@ public static partial class SetupPlanValidator
         if (database.DataRoot is not null && (IsBlank(database.DataRoot) || database.DataRoot.Any(char.IsControl)))
         {
             issues.Add(Error("database.dataRoot", "must be a path without control characters, or omitted for the platform default."));
-        }
-
-        if (database.GcPartitionCount is < 1 or > 1024)
-        {
-            issues.Add(Error("database.gcPartitionCount", "must be 1 to 1024 (doc 04 default 16)."));
         }
     }
 
@@ -369,18 +334,18 @@ public static partial class SetupPlanValidator
     /// The email section (doc 45 step 11; doc 22): off with no back end, or on with one of the four v1 back ends. The operator domain
     /// is not a plan field. A value set twice (in the section and in <c>settings</c>) is an error.
     /// </summary>
-    private static void ValidateEmail(SetupPlan plan, List<SetupValidationIssue> issues)
+    private static void ValidateEmail(SetupPlan plan, List<SetupValidationIssue> issues, SetupNamingOptions naming)
     {
         RejectDuplicate(plan, SetupSettingProjection.MailEnabledKey, "email.enabled", issues);
         RejectDuplicate(plan, SetupSettingProjection.MailBackendKey, "email.backend", issues);
 
-        if (SetupSettingProjection.IsEmailChoiceCoherent(plan))
+        if (SetupSettingProjection.IsEmailChoiceCoherent(plan, naming.MailBackends))
         {
             return;
         }
 
         issues.Add(plan.Email.Enabled
-            ? Error("email.backend", $"is required when email.enabled is true: one of {string.Join(", ", SetupSettingProjection.MailBackends)}.")
+            ? Error("email.backend", $"is required when email.enabled is true: one of {string.Join(", ", naming.MailBackends)}.")
             : Error("email.backend", "must be empty while email.enabled is false."));
     }
 
@@ -420,7 +385,7 @@ public static partial class SetupPlanValidator
 
             if (source.Id is not null && SlugRegex().IsMatch(source.Id))
             {
-                ValidateModelSourceAgainstCatalogue(source, path, canonicalIds, issues);
+                ValidateModelSourceAgainstCatalogue(source, path, canonicalIds, issues, naming);
             }
         }
 
@@ -438,11 +403,11 @@ public static partial class SetupPlanValidator
     /// A source must be one the default catalogue knows (doc 05), because the plan carries no kind, adapter or base URL and setup does not
     /// invent them. A source that takes a key must carry one, and a local runtime takes none (the gateway refuses a key for auth none).
     /// </summary>
-    private static void ValidateModelSourceAgainstCatalogue(SetupModelSource source, string path, HashSet<string> canonicalIds, List<SetupValidationIssue> issues)
+    private static void ValidateModelSourceAgainstCatalogue(SetupModelSource source, string path, HashSet<string> canonicalIds, List<SetupValidationIssue> issues, SetupNamingOptions naming)
     {
-        if (!ModelSourceCatalogue.Default.TryGet(source.Id, out var entry) || entry is null)
+        if (!naming.ModelSources.TryGet(source.Id, out var entry) || entry is null)
         {
-            issues.Add(Error(path + ".id", "is not in the default model source catalogue (doc 05), so its kind, adapter and base URL are unknown. Add the source in the admin panel after setup."));
+            issues.Add(Error(path + ".id", "is not in the model source catalogue (doc 05), so its kind, adapter and base URL are unknown. Add the source in the admin panel after setup."));
             return;
         }
 

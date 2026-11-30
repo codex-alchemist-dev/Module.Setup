@@ -46,7 +46,7 @@ public static class TemplateLoader
             return Failed(issues);
         }
 
-        var template = ParseManifest(manifest, issues);
+        var template = ParseManifest(manifest, issues, naming);
         if (template is null)
         {
             return Failed(issues);
@@ -102,7 +102,7 @@ public static class TemplateLoader
     }
 
     /// <summary>Parses and checks the manifest. Returns the decoded template, or null after adding the errors.</summary>
-    private static SetupTemplate? ParseManifest(byte[] manifest, List<SetupValidationIssue> issues)
+    private static SetupTemplate? ParseManifest(byte[] manifest, List<SetupValidationIssue> issues, SetupNamingOptions? naming)
     {
         JsonDocument document;
         try
@@ -134,7 +134,7 @@ public static class TemplateLoader
 
             // The walk reports repeated, unknown, null and deny-listed keys and the missing required keys. The schema version
             // is checked by the validator once the document is decoded.
-            TemplateDocumentWalker.Walk(root, issues);
+            TemplateDocumentWalker.Walk(root, issues, (naming ?? SetupNamingOptions.Default).TemplateDeniedNames);
             if (issues.Any(issue => issue.Severity == SetupIssueSeverity.Error))
             {
                 return null;
