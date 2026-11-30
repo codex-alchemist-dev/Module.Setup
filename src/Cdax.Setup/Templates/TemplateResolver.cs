@@ -43,14 +43,17 @@ public sealed class TemplateResolver
 {
     private readonly ITemplateCatalog _catalog;
     private readonly ISetupSettingCatalog _registry;
+    private readonly SetupNamingOptions? _naming;
 
     /// <param name="catalog">Where exact template versions come from.</param>
     /// <param name="registry">The settings registry the template's presets are checked against.</param>
-    public TemplateResolver(ITemplateCatalog catalog, ISetupSettingCatalog registry)
+    /// <param name="naming">The host's naming for template module names and extension keys. Null uses the neutral defaults.</param>
+    public TemplateResolver(ITemplateCatalog catalog, ISetupSettingCatalog registry, SetupNamingOptions? naming = null)
     {
         ArgumentNullException.ThrowIfNull(catalog);
         _catalog = catalog;
         _registry = registry ?? throw new ArgumentNullException(nameof(registry));
+        _naming = naming;
     }
 
     /// <summary>
@@ -109,7 +112,7 @@ public sealed class TemplateResolver
                 "names a template version that this install does not hold. Check the id and the exact version."));
         }
 
-        var loaded = await TemplateLoader.LoadAsync(templateSource, _registry, cancellationToken: cancellationToken);
+        var loaded = await TemplateLoader.LoadAsync(templateSource, _registry, _naming, cancellationToken);
         var issues = loaded.Issues.ToList();
         if (loaded.Template is null || loaded.TemplateHash is null)
         {
