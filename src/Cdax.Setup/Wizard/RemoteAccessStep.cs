@@ -18,7 +18,7 @@ public static class RemoteAccessStep
     private const string _named = "named";
     private const string _quick = "quick";
     private const string _modeMessage = "Answer named or quick.";
-    private const string _hostMessage = "Give a host name such as bazaar.example.com.";
+    private const string _hostMessage = "Give a host name such as host.example.com.";
 
     /// <summary>The step, ready to append to the wizard's step list.</summary>
     public static WizardStep Create() => new(StepId, "Remote access", Questions());

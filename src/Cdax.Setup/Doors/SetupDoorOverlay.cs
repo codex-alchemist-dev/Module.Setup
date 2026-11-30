@@ -8,12 +8,12 @@ namespace Cdax.Setup;
 /// loaded and validated by <see cref="SetupPlanLoader"/> like any file.
 /// </summary>
 /// <remarks>
-/// Precedence, lowest to highest: the file, then the <c>BAZAAR__SETUP__</c> environment variables, then <c>--set path=value</c>
+/// Precedence, lowest to highest: the file, then the environment variables with the naming's prefix (default <c>CDAX__SETUP__</c>), then <c>--set path=value</c>
 /// flags. A later door wins for the same key. Environment variables are applied in name order, and two names that resolve to
 /// the same key are an error, because the environment has no order of its own to break the tie.
 ///
 /// Environment names: the text after the prefix is split at each double underscore into path segments. Segments match
-/// case-insensitively and are written in the plan's camelCase form, so <c>BAZAAR__SETUP__INSTALL__COMPANYNAME</c> sets
+/// case-insensitively and are written in the plan's camelCase form, so <c>CDAX__SETUP__INSTALL__COMPANYNAME</c> sets
 /// <c>install.companyName</c>. A list item takes a numeric segment, such as <c>MODELS__SOURCES__0__ID</c>. The settings block takes
 /// registry keys, which contain dots, so everything after <c>settings</c> is one key. Flags use dots instead of double underscores.
 ///
@@ -28,17 +28,15 @@ namespace Cdax.Setup;
 /// </remarks>
 public static class SetupDoorOverlay
 {
-    /// <summary>The prefix of the environment variables the overlay reads (doc 45 section 1.1, the convention of doc 03).</summary>
-    public const string EnvironmentPrefix = "BAZAAR__SETUP__";
-
     private const string _segmentSeparator = "__";
     private const string _flagName = "--set";
 
     /// <summary>True when at least one environment variable with the prefix has a value. The CLI uses it to decide whether a file is needed.</summary>
-    public static bool HasEnvironmentOverrides(IReadOnlyDictionary<string, string?> environment)
+    public static bool HasEnvironmentOverrides(IReadOnlyDictionary<string, string?> environment, SetupNamingOptions? naming = null)
     {
         ArgumentNullException.ThrowIfNull(environment);
-        return environment.Any(entry => IsOverride(entry.Key, entry.Value));
+        var prefix = (naming ?? SetupNamingOptions.Default).EnvironmentPrefix;
+        return environment.Any(entry => IsOverride(entry.Key, entry.Value, prefix));
     }
 
     /// <summary>
@@ -48,11 +46,13 @@ public static class SetupDoorOverlay
     /// <param name="setArguments">The <c>path=value</c> flags, in the order given. A repeated path takes the later value.</param>
     /// <param name="environment">The environment variables. Only names with the prefix are read.</param>
     /// <param name="settings">The settings catalog the <c>settings.*</c> keys are resolved against.</param>
-    public static SetupOverlayResult Merge(string? baseJson, IReadOnlyList<string> setArguments, IReadOnlyDictionary<string, string?> environment, ISetupSettingCatalog settings)
+    /// <param name="naming">The host's naming: the environment prefix and the secret scheme. Default: <see cref="SetupNamingOptions.Default"/>.</param>
+    public static SetupOverlayResult Merge(string? baseJson, IReadOnlyList<string> setArguments, IReadOnlyDictionary<string, string?> environment, ISetupSettingCatalog settings, SetupNamingOptions? naming = null)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(setArguments);
         ArgumentNullException.ThrowIfNull(environment);
+        naming ??= SetupNamingOptions.Default;
 
         var doors = SetupDoors.None;
         var issues = new List<SetupValidationIssue>();
@@ -74,11 +74,11 @@ public static class SetupDoorOverlay
         }
 
         var environmentPaths = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var (name, value) in OverridesIn(environment))
+        foreach (var (name, value) in OverridesIn(environment, naming.EnvironmentPrefix))
         {
             doors |= SetupDoors.EnvironmentVariables;
             var segments = name.Split(_segmentSeparator, StringSplitOptions.None);
-            ApplyOne(root, segments, value, issues, environmentPaths, settings);
+            ApplyOne(root, segments, value, issues, environmentPaths, settings, naming);
         }
 
         foreach (var argument in setArguments)
@@ -95,7 +95,7 @@ public static class SetupDoorOverlay
                 continue;
             }
 
-            ApplyOne(root, argument[..equals].Split('.'), argument[(equals + 1)..], issues, seen: null, settings);
+            ApplyOne(root, argument[..equals].Split('.'), argument[(equals + 1)..], issues, seen: null, settings, naming);
         }
 
         if (issues.Count > 0)
@@ -107,22 +107,22 @@ public static class SetupDoorOverlay
     }
 
     /// <summary>The environment variables that override the plan, in name order. Empty values are unset and are left out.</summary>
-    private static IEnumerable<(string Name, string Value)> OverridesIn(IReadOnlyDictionary<string, string?> environment)
+    private static IEnumerable<(string Name, string Value)> OverridesIn(IReadOnlyDictionary<string, string?> environment, string prefix)
     {
         foreach (var entry in environment.OrderBy(pair => pair.Key, StringComparer.Ordinal))
         {
-            if (IsOverride(entry.Key, entry.Value))
+            if (IsOverride(entry.Key, entry.Value, prefix))
             {
-                yield return (entry.Key[EnvironmentPrefix.Length..], entry.Value!);
+                yield return (entry.Key[prefix.Length..], entry.Value!);
             }
         }
     }
 
-    private static bool IsOverride(string name, string? value) =>
-        name.StartsWith(EnvironmentPrefix, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrEmpty(value);
+    private static bool IsOverride(string name, string? value, string prefix) =>
+        name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrEmpty(value);
 
     /// <summary>Resolves one key and writes its value. <paramref name="seen"/> catches two environment names for one key.</summary>
-    private static void ApplyOne(JsonObject root, IReadOnlyList<string> segments, string text, List<SetupValidationIssue> issues, HashSet<string>? seen, ISetupSettingCatalog settings)
+    private static void ApplyOne(JsonObject root, IReadOnlyList<string> segments, string text, List<SetupValidationIssue> issues, HashSet<string>? seen, ISetupSettingCatalog settings, SetupNamingOptions naming)
     {
         var (target, issue) = SetupKeyResolver.Resolve(segments, settings);
         if (issue is not null || target is null)
@@ -137,7 +137,7 @@ public static class SetupDoorOverlay
             return;
         }
 
-        var (node, valueIssue) = SetupKeyResolver.ToNode(target, text);
+        var (node, valueIssue) = SetupKeyResolver.ToNode(target, text, naming);
         if (valueIssue is not null)
         {
             issues.Add(valueIssue);

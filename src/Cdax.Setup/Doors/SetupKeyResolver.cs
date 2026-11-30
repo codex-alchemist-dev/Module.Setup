@@ -60,16 +60,19 @@ internal static class SetupKeyResolver
     private const string _emptyPathText = "(empty)";
     private const string _bootstrapRule =
         "must be a bootstrap reference: env:NAME, file:PATH, dpapi:PATH or systemd-creds:NAME. A literal value is not accepted; this key holds references only.";
-    private const string _secretStoreRule =
-        "must be a secret://bazaar/ reference. A literal value is not accepted; this key holds references only.";
+    private const string _secretStoreRuleSuffix =
+        " reference. A literal value is not accepted; this key holds references only.";
 
     /// <summary>The reference families each secret-typed key accepts, by its template path (doc 45 section 1.6).</summary>
-    private static readonly Dictionary<string, (SecretReferenceFamily[] Families, string Rule)> _secretKeys = new(StringComparer.Ordinal)
+    private static readonly Dictionary<string, (SecretReferenceFamily[] Families, Func<SetupNamingOptions, string> Rule)> _secretKeys = new(StringComparer.Ordinal)
     {
-        ["custody.kekRef"] = (SecretReferences.BootstrapFamilies, _bootstrapRule),
-        ["custody.mergeCredential.appIdRef"] = (SecretReferences.SecretStoreFamilies, _secretStoreRule),
-        ["models.sources[].keyRef"] = (SecretReferences.SecretStoreFamilies, _secretStoreRule),
+        ["custody.kekRef"] = (SecretReferences.BootstrapFamilies, _ => _bootstrapRule),
+        ["custody.mergeCredential.appIdRef"] = (SecretReferences.SecretStoreFamilies, SecretStoreRule),
+        ["models.sources[].keyRef"] = (SecretReferences.SecretStoreFamilies, SecretStoreRule),
     };
+
+    /// <summary>The rule text for a key that takes a secret-store reference, under the host's scheme.</summary>
+    private static string SecretStoreRule(SetupNamingOptions naming) => $"must be a {naming.SecretScheme}{_secretStoreRuleSuffix}";
 
     /// <summary>
     /// Resolves the segments of a key path. The plan's own metadata drives the walk, so a new property on <see cref="SetupPlan"/> is
@@ -141,10 +144,11 @@ internal static class SetupKeyResolver
     }
 
     /// <summary>Types the text of a value for the key (doc 45 section 1.6 for the secret rule). The node is null for a JSON null.</summary>
-    public static (JsonNode? Node, SetupValidationIssue? Issue) ToNode(SetupKeyTarget target, string text)
+    public static (JsonNode? Node, SetupValidationIssue? Issue) ToNode(SetupKeyTarget target, string text, SetupNamingOptions naming)
     {
         ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(text);
+        ArgumentNullException.ThrowIfNull(naming);
 
         var path = target.Dotted;
         switch (target.Kind)
@@ -155,9 +159,9 @@ internal static class SetupKeyResolver
                     return (null, null);
                 }
 
-                if (_secretKeys.TryGetValue(target.Template, out var rule) && !SecretReferences.IsValid(text, rule.Families))
+                if (_secretKeys.TryGetValue(target.Template, out var rule) && !SecretReferences.IsValid(text, rule.Families, naming))
                 {
-                    return (null, Error(path, rule.Rule));
+                    return (null, Error(path, rule.Rule(naming)));
                 }
 
                 return (JsonValue.Create(text), null);
@@ -182,7 +186,7 @@ internal static class SetupKeyResolver
                 var strings = ParseArray(text);
                 if (strings is null || !strings.All(item => item is JsonValue value && value.TryGetValue<string>(out _)))
                 {
-                    return (null, Error(path, "must be a JSON array of strings, for example [\"Bazaar.GC\"]."));
+                    return (null, Error(path, "must be a JSON array of strings, for example [\"App.Ledger\"]."));
                 }
 
                 return (strings, null);
@@ -202,9 +206,9 @@ internal static class SetupKeyResolver
                         if (items[i] is JsonObject item
                             && item[_keyRefName] is JsonValue keyRef
                             && keyRef.TryGetValue<string>(out var keyRefText)
-                            && !SecretReferences.IsValid(keyRefText, itemRule.Families))
+                            && !SecretReferences.IsValid(keyRefText, itemRule.Families, naming))
                         {
-                            return (null, Error($"{path}[{i}].{_keyRefName}", itemRule.Rule));
+                            return (null, Error($"{path}[{i}].{_keyRefName}", itemRule.Rule(naming)));
                         }
                     }
                 }

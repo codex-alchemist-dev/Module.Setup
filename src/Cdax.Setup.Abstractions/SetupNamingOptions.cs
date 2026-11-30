@@ -1,14 +1,43 @@
 namespace Cdax.Setup;
 
 /// <summary>
-/// Operator-set naming rules for setup plans and templates. The module prefix is the only one today: a plan's module names
-/// must start with <see cref="ModulePrefix"/> followed by a dot. The default keeps Bazaar's prefix; other programs set their own.
+/// Host-supplied naming for setup plans, templates and their files (doc 85 P-02). A library does not carry a host's name: the
+/// host passes its own values, and the defaults here are neutral. Every value is a literal the host may change once, at its
+/// composition root, and the same instance must be used for every call in one process.
 /// </summary>
+/// <remarks>
+/// Changing a value changes what the library accepts and what it writes. A host that wants the names of an earlier release
+/// (for example an older file name) sets them here, so its behaviour does not change.
+/// </remarks>
 public sealed record SetupNamingOptions
 {
-    /// <summary>The default: Bazaar's module prefix.</summary>
+    /// <summary>The neutral default for every value.</summary>
     public static SetupNamingOptions Default { get; } = new();
 
-    /// <summary>Prefix every module name must carry, without the trailing dot. Letters, digits and dots only, starting with a letter.</summary>
-    public string ModulePrefix { get; init; } = "Bazaar";
+    /// <summary>
+    /// Prefix every module name must carry, without the trailing dot. Letters, digits and dots only, starting with a letter.
+    /// Default <c>App</c>.
+    /// </summary>
+    public string ModulePrefix { get; init; } = "App";
+
+    /// <summary>The declarative setup file name (doc 45 section 1.5). Default <c>cdax-setup.json</c>.</summary>
+    public string ConfigFileName { get; init; } = "cdax-setup.json";
+
+    /// <summary>
+    /// The scheme of references to the secret store, including the trailing slash. Providers use <c>SecretScheme + "providers/"</c>.
+    /// Default <c>secret://app/</c>.
+    /// </summary>
+    public string SecretScheme { get; init; } = "secret://app/";
+
+    /// <summary>
+    /// The prefix of environment variables that set plan keys. Names are split at double underscores into key segments.
+    /// Default <c>CDAX__SETUP__</c>.
+    /// </summary>
+    public string EnvironmentPrefix { get; init; } = "CDAX__SETUP__";
+
+    /// <summary>
+    /// The header text that starts the template hash, without its line feed (doc 45 section 1.8). A host that already recorded
+    /// hashes under an older header keeps that header here. Default <c>cdax-template-hash/v1</c>.
+    /// </summary>
+    public string TemplateHashHeader { get; init; } = "cdax-template-hash/v1";
 }

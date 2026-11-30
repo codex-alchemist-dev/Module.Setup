@@ -2,7 +2,7 @@ namespace Cdax.Setup;
 
 /// <summary>
 /// The instance lock that apply runs under (doc 45 section 1.2, doc 03). Acquiring it returns a lease, and disposing the lease
-/// releases it. The Host supplies the implementation over its advisory lock, so this interface keeps Bazaar.Server platform-neutral.
+/// releases it. The Host supplies the implementation over its advisory lock, so this interface keeps the host server platform-neutral.
 /// </summary>
 public interface ISetupInstanceLock
 {

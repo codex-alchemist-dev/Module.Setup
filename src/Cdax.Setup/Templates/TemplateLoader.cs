@@ -64,7 +64,7 @@ public static class TemplateLoader
             return Failed(issues);
         }
 
-        return new TemplateLoadResult(template, TemplateHash.Compute(template, seeds), seeds, issues);
+        return new TemplateLoadResult(template, TemplateHash.Compute(template, seeds, naming), seeds, issues);
     }
 
     private static TemplateLoadResult Failed(List<SetupValidationIssue> issues) =>

@@ -24,7 +24,9 @@ SetupPlanValidator.Validate(plan, settingCatalog, issues);
 SetupExitCode exit = SetupExitCodes.ForIssues(issues); // Ok, InvalidInput or Held
 ```
 
-Use a configurable module-name prefix (the default prefix is `Bazaar`):
+Take naming from the host. Every file name, secret scheme, environment prefix, hash header and module prefix is a `SetupNamingOptions` value; the defaults are neutral (`App`, `cdax-setup.json`, `secret://app/`, `CDAX__SETUP__`, `cdax-template-hash/v1`). Pass the host's values once at the composition root (doc 85 P-02). With a container, `services.AddCdaxSetup(naming)` registers them.
+
+Use a configurable module-name prefix (the default prefix is `App`):
 
 ```csharp
 var naming = new SetupNamingOptions { ModulePrefix = "Resibo" };

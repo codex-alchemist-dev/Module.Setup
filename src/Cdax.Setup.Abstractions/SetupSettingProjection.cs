@@ -37,7 +37,7 @@ public static class SetupSettingProjection
     /// <summary>Registry key set by <c>custody.mergeCredential.kind</c> (doc 14 <c>identity.merge_credential</c>; <c>owner_linked</c> is stored as <c>linked_user</c>).</summary>
     public const string MergeCredentialKey = "identity.merge_credential";
 
-    /// <summary>Registry key set by <c>custody.mergeCredential.appIdRef</c>: a <c>secret://bazaar/</c> reference, or empty when there is none. Never a value.</summary>
+    /// <summary>Registry key set by <c>custody.mergeCredential.appIdRef</c>: a <c>secret-store</c> reference, or empty when there is none. Never a value.</summary>
     public const string MergeCredentialAppIdRefKey = "identity.merge_credential.app_id_ref";
 
     /// <summary>Registry key set by <c>models.defaultPreset</c>.</summary>

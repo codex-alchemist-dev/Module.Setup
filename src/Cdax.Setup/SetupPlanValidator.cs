@@ -21,8 +21,6 @@ public static partial class SetupPlanValidator
 
     private const int _maxNameLength = 100;
 
-    private const string _providerSecretPrefix = "secret://bazaar/providers/";
-
     [GeneratedRegex("^[a-z0-9][a-z0-9-]{0,62}$", RegexOptions.CultureInvariant)]
     private static partial Regex SlugRegex();
 
@@ -59,8 +57,8 @@ public static partial class SetupPlanValidator
 
         ValidateInstall(plan.Install, issues);
         ValidateDatabase(plan.Database, issues);
-        ValidateCustody(plan.Custody, issues);
-        ValidateOwner(plan.Owner, issues);
+        ValidateCustody(plan.Custody, issues, naming);
+        ValidateOwner(plan.Owner, issues, naming);
         if (!_privacyProfiles.Contains(plan.Privacy.Profile, StringComparer.Ordinal))
         {
             issues.Add(Error("privacy.profile", "must be private; instances are private by default."));
@@ -69,7 +67,7 @@ public static partial class SetupPlanValidator
         ValidateBackups(plan.Backups, issues);
         ValidateBackupSettings(plan, registry, issues);
         ValidateEmail(plan, issues);
-        ValidateModels(plan.Models, issues);
+        ValidateModels(plan.Models, issues, naming);
         ValidateCompany(plan.Company, issues);
         ValidateFirstRun(plan.FirstRun, issues);
         ValidateStorage(plan, issues);
@@ -250,7 +248,7 @@ public static partial class SetupPlanValidator
         }
     }
 
-    private static void ValidateCustody(SetupCustodySection custody, List<SetupValidationIssue> issues)
+    private static void ValidateCustody(SetupCustodySection custody, List<SetupValidationIssue> issues, SetupNamingOptions naming)
     {
         if (!_kekProviders.Contains(custody.KekProvider, StringComparer.Ordinal))
         {
@@ -258,12 +256,12 @@ public static partial class SetupPlanValidator
         }
 
         // The reference is never echoed. The message says which families are allowed.
-        if (!SecretReferences.IsValid(custody.KekRef, SecretReferences.BootstrapFamilies))
+        if (!SecretReferences.IsValid(custody.KekRef, SecretReferences.BootstrapFamilies, naming))
         {
             issues.Add(Error("custody.kekRef", "must be a well-formed bootstrap reference: env:NAME, file:PATH, dpapi:PATH or systemd-creds:NAME. A literal value is not accepted."));
         }
         else if (_kekProviders.Contains(custody.KekProvider, StringComparer.Ordinal)
-                 && SecretReferences.Classify(custody.KekRef) != FamilyOf(custody.KekProvider))
+                 && SecretReferences.Classify(custody.KekRef, naming) != FamilyOf(custody.KekProvider))
         {
             issues.Add(Error("custody.kekRef", "must use the reference family named by custody.kekProvider."));
         }
@@ -274,10 +272,10 @@ public static partial class SetupPlanValidator
             issues.Add(Error("custody.auditAnchorTarget", "must be an absolute https URL, or omitted."));
         }
 
-        ValidateMergeCredential(custody.MergeCredential, issues);
+        ValidateMergeCredential(custody.MergeCredential, issues, naming);
     }
 
-    private static void ValidateMergeCredential(SetupMergeCredentialSection merge, List<SetupValidationIssue> issues)
+    private static void ValidateMergeCredential(SetupMergeCredentialSection merge, List<SetupValidationIssue> issues, SetupNamingOptions naming)
     {
         if (!_mergeKinds.Contains(merge.Kind, StringComparer.Ordinal))
         {
@@ -287,9 +285,9 @@ public static partial class SetupPlanValidator
 
         if (merge.Kind == "owner_app")
         {
-            if (merge.AppIdRef is null || !SecretReferences.IsValid(merge.AppIdRef, SecretReferences.SecretStoreFamilies))
+            if (merge.AppIdRef is null || !SecretReferences.IsValid(merge.AppIdRef, SecretReferences.SecretStoreFamilies, naming))
             {
-                issues.Add(Error("custody.mergeCredential.appIdRef", "is required for owner_app and must be a secret://bazaar/ reference."));
+                issues.Add(Error("custody.mergeCredential.appIdRef", $"is required for owner_app and must be a {naming.SecretScheme} reference."));
             }
         }
         else if (merge.AppIdRef is not null)
@@ -298,16 +296,16 @@ public static partial class SetupPlanValidator
         }
     }
 
-    private static void ValidateOwner(SetupOwnerSection owner, List<SetupValidationIssue> issues)
+    private static void ValidateOwner(SetupOwnerSection owner, List<SetupValidationIssue> issues, SetupNamingOptions naming)
     {
         if (IsBlank(owner.DisplayName) || owner.DisplayName.Length > _maxNameLength)
         {
             issues.Add(Error("owner.displayName", $"must be 1 to {_maxNameLength} characters."));
         }
 
-        if (owner.Recovery.BundleRef is not null && !SecretReferences.IsValid(owner.Recovery.BundleRef, SecretReferences.SecretStoreFamilies))
+        if (owner.Recovery.BundleRef is not null && !SecretReferences.IsValid(owner.Recovery.BundleRef, SecretReferences.SecretStoreFamilies, naming))
         {
-            issues.Add(Error("owner.recovery.bundleRef", "must be a secret://bazaar/ reference, or omitted. The bundle itself never goes in a plan."));
+            issues.Add(Error("owner.recovery.bundleRef", $"must be a {naming.SecretScheme} reference, or omitted. The bundle itself never goes in a plan."));
         }
 
         for (var i = 0; i < owner.Recovery.BackupOwners.Count; i++)
@@ -394,7 +392,7 @@ public static partial class SetupPlanValidator
         }
     }
 
-    private static void ValidateModels(SetupModelsSection models, List<SetupValidationIssue> issues)
+    private static void ValidateModels(SetupModelsSection models, List<SetupValidationIssue> issues, SetupNamingOptions naming)
     {
         var ids = new HashSet<string>(StringComparer.Ordinal);
         var canonicalIds = new HashSet<string>(StringComparer.Ordinal);
@@ -411,13 +409,13 @@ public static partial class SetupPlanValidator
                 issues.Add(Error(path + ".id", "is already used by another source; source ids are unique."));
             }
 
-            if (source.KeyRef is not null && !SecretReferences.IsValid(source.KeyRef, SecretReferences.SecretStoreFamilies))
+            if (source.KeyRef is not null && !SecretReferences.IsValid(source.KeyRef, SecretReferences.SecretStoreFamilies, naming))
             {
-                issues.Add(Error(path + ".keyRef", "must be a secret://bazaar/ reference, or omitted. A literal value is not accepted."));
+                issues.Add(Error(path + ".keyRef", $"must be a {naming.SecretScheme} reference, or omitted. A literal value is not accepted."));
             }
-            else if (source.KeyRef is not null && !source.KeyRef.StartsWith(_providerSecretPrefix, StringComparison.Ordinal))
+            else if (source.KeyRef is not null && !source.KeyRef.StartsWith(naming.SecretScheme + "providers/", StringComparison.Ordinal))
             {
-                issues.Add(Error(path + ".keyRef", "must be under secret://bazaar/providers/ (the gateway only stores provider key references from there)."));
+                issues.Add(Error(path + ".keyRef", $"must be under {naming.SecretScheme}providers/ (the gateway only stores provider key references from there)."));
             }
 
             if (source.Id is not null && SlugRegex().IsMatch(source.Id))
@@ -667,7 +665,7 @@ public static partial class SetupPlanValidator
     /// <summary>True when <paramref name="text"/> is an exact semantic version (ranges are not semver and are refused).</summary>
     internal static bool IsSemver(string text) => SemverRegex().IsMatch(text);
 
-    /// <summary>True when <paramref name="text"/> is a module name under the naming prefix, such as <c>Bazaar.GC</c>.</summary>
+    /// <summary>True when <paramref name="text"/> is a module name under the naming prefix, such as <c>App.Ledger</c>.</summary>
     public static bool IsModuleName(string text, SetupNamingOptions naming) => ModuleNameRegex(naming.ModulePrefix).IsMatch(text);
 
     /// <summary>True when <paramref name="text"/> is a lower-case slug such as a role id or a preset name.</summary>

@@ -22,9 +22,10 @@ public static class SetupChangeView
 
     /// <summary>Builds the display row for one change. Secret values are hidden.</summary>
     /// <param name="change">The planner's change.</param>
+    /// <param name="naming">The host's naming, for the secret scheme shown. Default: <see cref="SetupNamingOptions.Default"/>.</param>
     /// <returns>The display row.</returns>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="change"/> has a change kind this view does not know.</exception>
-    public static SetupReportChange ToChange(SetupChange change) => new()
+    public static SetupReportChange ToChange(SetupChange change, SetupNamingOptions? naming = null) => new()
     {
         Path = change.Path,
         Kind = change.Kind switch
@@ -34,8 +35,8 @@ public static class SetupChangeView
             SetupChangeKind.Remove => "remove",
             _ => throw new ArgumentOutOfRangeException(nameof(change), change.Kind, "Unknown change kind."),
         },
-        Current = Show(change.Path, change.CurrentValue),
-        Planned = Show(change.Path, change.PlannedValue),
+        Current = Show(change.Path, change.CurrentValue, naming),
+        Planned = Show(change.Path, change.PlannedValue, naming),
     };
 
     /// <summary>Builds the display row for one validation issue. A hold has severity "hold"; any other issue is "error".</summary>
@@ -49,7 +50,7 @@ public static class SetupChangeView
     };
 
     /// <summary>The display text of one canonical value, or the placeholder for a secret-typed path. Null stays null.</summary>
-    public static string? Show(string path, string? canonical)
+    public static string? Show(string path, string? canonical, SetupNamingOptions? naming = null)
     {
         if (canonical is null)
         {
@@ -58,7 +59,7 @@ public static class SetupChangeView
 
         if (Array.IndexOf(_referencePaths, path) >= 0)
         {
-            return ReferenceText(canonical);
+            return ReferenceText(canonical, naming);
         }
 
         if (path == _sourcesPath)
@@ -77,7 +78,7 @@ public static class SetupChangeView
     }
 
     /// <summary>Shows a reference by its scheme only. A null reference is "not set"; anything that is not a reference is hidden.</summary>
-    private static string ReferenceText(string canonical)
+    private static string ReferenceText(string canonical, SetupNamingOptions? naming)
     {
         var node = JsonNode.Parse(canonical);
         if (node is null)
@@ -87,10 +88,10 @@ public static class SetupChangeView
 
         if (node is JsonValue value && value.TryGetValue<string>(out var text))
         {
-            var family = SecretReferences.Classify(text);
+            var family = SecretReferences.Classify(text, naming);
             return family == SecretReferenceFamily.None
                 ? "(value not shown: not a reference)"
-                : $"(reference with scheme {SecretReferences.PrefixOf(family)}, value not shown)";
+                : $"(reference with scheme {SecretReferences.PrefixOf(family, naming)}, value not shown)";
         }
 
         return "(value not shown)";
