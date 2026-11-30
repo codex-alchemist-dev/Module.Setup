@@ -128,7 +128,7 @@ public sealed class SetupDatabaseSection
     /// <summary>The PostgreSQL major version the install runs. Shipped default: 18.</summary>
     public int PostgresMajor { get; init; } = 18;
 
-    /// <summary>Data root. Null means the host provider's platform default (for example %ProgramData%\Bazaar on Windows).</summary>
+    /// <summary>Data root. Null means the host provider's platform default (for example %ProgramData%\App on Windows).</summary>
     public string? DataRoot { get; init; }
 
     /// <summary>GC-log hash partitions, fixed before the first GC data (doc 04, setting gc.partition_count).</summary>
@@ -189,7 +189,7 @@ public sealed class SetupRecoverySection
     public bool PrintedCodes { get; init; }
 
     /// <summary>
-    /// A <c>secret://bazaar/</c> reference to the encrypted recovery bundle, recorded as given. Never the bundle, a code or a key.
+    /// A <c>secret-store</c> reference to the encrypted recovery bundle, recorded as given. Never the bundle, a code or a key.
     /// Optional; left out of the canonical form when absent, so a plan without it keeps its hash.
     /// </summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
@@ -209,7 +209,7 @@ public sealed class SetupPrivacySection
 /// <summary>The backup target and drill schedule.</summary>
 public sealed class SetupBackupsSection
 {
-    /// <summary>A backup target such as file:/mnt/backup/bazaar. Null needs <see cref="AcknowledgeNoTarget"/>.</summary>
+    /// <summary>A backup target such as file:/mnt/backup/app. Null needs <see cref="AcknowledgeNoTarget"/>.</summary>
     public string? Target { get; init; }
 
     /// <summary>Days between backup restore drills. Must be 1 to 365. Shipped default: 30.</summary>

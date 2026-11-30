@@ -13,7 +13,7 @@ public sealed record SetupLoadResult(SetupPlan? Plan, string? PlanHash, IReadOnl
 }
 
 /// <summary>
-/// Reads <c>bazaar-setup.json</c> (doc 45 section 1.5) and returns a normalized plan. The steps are: parse the JSON strictly
+/// Reads <c>cdax-setup.json</c> (or the host's <c>ConfigFileName</c>) (doc 45 section 1.5) and returns a normalized plan. The steps are: parse the JSON strictly
 /// (no comments, no trailing commas, no duplicate keys), reject unknown keys, check the schema version and the required keys,
 /// decode into the typed plan, then run the semantic rules in <see cref="SetupPlanValidator"/>. Pure: no file or network
 /// access, and no secret is resolved.

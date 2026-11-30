@@ -25,7 +25,7 @@ public sealed class SetupTemplate
     /// <summary>The template id: lower-case letters, digits and dashes. Matches the id in <c>company.source</c>.</summary>
     public string Id { get; init; } = "";
 
-    /// <summary>Required. Module names such as <c>Bazaar.GC</c>. Merged into the plan's module set.</summary>
+    /// <summary>Required. Module names such as <c>App.Ledger</c>. Merged into the plan's module set.</summary>
     public List<string> Modules { get; init; } = [];
 
     /// <summary>Install-scope settings presets keyed by registry name (doc 03). Validated by the same registry as plan settings.</summary>

@@ -20,7 +20,7 @@ public enum SecretReferenceFamily
     /// <summary>systemd-creds:NAME. Bootstrap only.</summary>
     SystemdCreds,
 
-    /// <summary>secret://bazaar/... resolved by ISecretStore (doc 14).</summary>
+    /// <summary>The scheme in <see cref="SetupNamingOptions.SecretScheme"/>, resolved by ISecretStore (doc 14).</summary>
     SecretStore,
 }
 
@@ -34,8 +34,6 @@ public static partial class SecretReferences
     private const string _filePrefix = "file:";
     private const string _dpapiPrefix = "dpapi:";
     private const string _systemdCredsPrefix = "systemd-creds:";
-    private const string _secretStorePrefix = "secret://bazaar/";
-
     /// <summary>The families a bootstrap value may use (the key-encryption key and the database credential, doc 03).</summary>
     public static readonly SecretReferenceFamily[] BootstrapFamilies =
     [
@@ -60,41 +58,45 @@ public static partial class SecretReferences
     [GeneratedRegex("^[A-Za-z0-9][A-Za-z0-9._-]*$", RegexOptions.CultureInvariant)]
     private static partial Regex SecretSegmentRegex();
 
-    /// <summary>Returns the family of a reference, or <see cref="SecretReferenceFamily.None"/> when the text is not a reference.</summary>
-    public static SecretReferenceFamily Classify(string text)
+    /// <summary>
+    /// Returns the family of a reference, or <see cref="SecretReferenceFamily.None"/> when the text is not a reference. The secret
+    /// scheme comes from <paramref name="naming"/> (default: <see cref="SetupNamingOptions.Default"/>).
+    /// </summary>
+    public static SecretReferenceFamily Classify(string text, SetupNamingOptions? naming = null)
     {
         ArgumentNullException.ThrowIfNull(text);
+        var secretScheme = (naming ?? SetupNamingOptions.Default).SecretScheme;
         if (text.StartsWith(_envPrefix, StringComparison.Ordinal)) return SecretReferenceFamily.Env;
         if (text.StartsWith(_filePrefix, StringComparison.Ordinal)) return SecretReferenceFamily.File;
         if (text.StartsWith(_dpapiPrefix, StringComparison.Ordinal)) return SecretReferenceFamily.Dpapi;
         if (text.StartsWith(_systemdCredsPrefix, StringComparison.Ordinal)) return SecretReferenceFamily.SystemdCreds;
-        if (text.StartsWith(_secretStorePrefix, StringComparison.Ordinal)) return SecretReferenceFamily.SecretStore;
+        if (text.StartsWith(secretScheme, StringComparison.Ordinal)) return SecretReferenceFamily.SecretStore;
         return SecretReferenceFamily.None;
     }
 
     /// <summary>True when the text is a well-formed reference of one of the allowed families.</summary>
-    public static bool IsValid(string text, IReadOnlyCollection<SecretReferenceFamily> allowed)
+    public static bool IsValid(string text, IReadOnlyCollection<SecretReferenceFamily> allowed, SetupNamingOptions? naming = null)
     {
         ArgumentNullException.ThrowIfNull(text);
         ArgumentNullException.ThrowIfNull(allowed);
-        var family = Classify(text);
-        return family != SecretReferenceFamily.None && allowed.Contains(family) && IsWellFormed(family, text);
+        var family = Classify(text, naming);
+        return family != SecretReferenceFamily.None && allowed.Contains(family) && IsWellFormed(family, text, naming);
     }
 
-    /// <summary>The literal prefix of a family, for example <c>dpapi:</c> or <c>secret://bazaar/</c>. Empty for <see cref="SecretReferenceFamily.None"/>.</summary>
-    public static string PrefixOf(SecretReferenceFamily family) => family switch
+    /// <summary>The literal prefix of a family, for example <c>dpapi:</c> or the naming's secret scheme. Empty for <see cref="SecretReferenceFamily.None"/>.</summary>
+    public static string PrefixOf(SecretReferenceFamily family, SetupNamingOptions? naming = null) => family switch
     {
         SecretReferenceFamily.Env => _envPrefix,
         SecretReferenceFamily.File => _filePrefix,
         SecretReferenceFamily.Dpapi => _dpapiPrefix,
         SecretReferenceFamily.SystemdCreds => _systemdCredsPrefix,
-        SecretReferenceFamily.SecretStore => _secretStorePrefix,
+        SecretReferenceFamily.SecretStore => (naming ?? SetupNamingOptions.Default).SecretScheme,
         _ => string.Empty,
     };
 
-    private static bool IsWellFormed(SecretReferenceFamily family, string text)
+    private static bool IsWellFormed(SecretReferenceFamily family, string text, SetupNamingOptions? naming)
     {
-        var body = text[PrefixOf(family).Length..];
+        var body = text[PrefixOf(family, naming).Length..];
         return family switch
         {
             SecretReferenceFamily.Env => EnvNameRegex().IsMatch(body),

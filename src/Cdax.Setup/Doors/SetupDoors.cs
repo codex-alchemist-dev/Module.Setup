@@ -10,10 +10,10 @@ public enum SetupDoors
     /// <summary>No door was used.</summary>
     None = 0,
 
-    /// <summary>The declarative file, <c>bazaar-setup.json</c>.</summary>
+    /// <summary>The declarative file (<see cref="SetupNamingOptions.ConfigFileName"/>).</summary>
     File = 1,
 
-    /// <summary>Environment variables with the <c>BAZAAR__SETUP__</c> prefix.</summary>
+    /// <summary>Environment variables with the <see cref="SetupNamingOptions.EnvironmentPrefix"/> prefix.</summary>
     EnvironmentVariables = 2,
 
     /// <summary>Command-line <c>--set path=value</c> flags.</summary>

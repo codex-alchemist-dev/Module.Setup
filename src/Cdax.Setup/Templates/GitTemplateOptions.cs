@@ -16,5 +16,5 @@ public sealed class GitTemplateOptions
     public TimeSpan Timeout { get; init; } = TimeSpan.FromMinutes(2);
 
     /// <summary>The folder that holds fetched checkouts. A checkout is keyed by URL and commit, so a repeat resolve reuses it.</summary>
-    public string CacheRoot { get; init; } = Path.Combine(Path.GetTempPath(), "bazaar-template-cache");
+    public string CacheRoot { get; init; } = Path.Combine(Path.GetTempPath(), "cdax-template-cache");
 }

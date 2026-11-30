@@ -5,14 +5,22 @@ namespace Cdax.Setup;
 /// <summary>
 /// Every secret reference present in the plan is well formed and of an allowed family (doc 45 section 1.6). This is syntax only:
 /// nothing is resolved, so the check never touches a secret store (resolution is its own placeholder check). The bootstrap value
-/// <c>custody.kekRef</c> must use the family its provider names. The others use <c>secret://bazaar/</c>. A settings key with a
-/// secret-looking name also uses <c>secret://bazaar/</c>. A failing message names the key only, never the text it holds.
+/// <c>custody.kekRef</c> must use the family its provider names. The others use the naming's secret scheme. A settings key with a
+/// secret-looking name also uses that scheme. A failing message names the key only, never the text it holds.
 /// </summary>
 public sealed class SecretReferenceSyntaxCheck : ISetupVerificationCheck
 {
     private static readonly string[] _secretNameFragments = ["secret", "credential", "password", "token"];
 
     private const string _settingsPrefix = "settings.";
+
+    private readonly SetupNamingOptions _naming;
+
+    /// <summary>Creates the check. The naming supplies the secret scheme. Default: <see cref="SetupNamingOptions.Default"/>.</summary>
+    public SecretReferenceSyntaxCheck(SetupNamingOptions? naming = null)
+    {
+        _naming = naming ?? SetupNamingOptions.Default;
+    }
 
     /// <inheritdoc />
     public string Id => "secrets.syntax";
@@ -37,7 +45,7 @@ public sealed class SecretReferenceSyntaxCheck : ISetupVerificationCheck
         if (plan.Custody.MergeCredential.AppIdRef is not null)
         {
             checkedCount++;
-            if (!SecretReferences.IsValid(plan.Custody.MergeCredential.AppIdRef, SecretReferences.SecretStoreFamilies))
+            if (!SecretReferences.IsValid(plan.Custody.MergeCredential.AppIdRef, SecretReferences.SecretStoreFamilies, _naming))
             {
                 problems.Add("custody.mergeCredential.appIdRef");
             }
@@ -57,7 +65,7 @@ public sealed class SecretReferenceSyntaxCheck : ISetupVerificationCheck
             }
 
             checkedCount++;
-            if (!SecretReferences.IsValid(keyRef, SecretReferences.SecretStoreFamilies))
+            if (!SecretReferences.IsValid(keyRef, SecretReferences.SecretStoreFamilies, _naming))
             {
                 problems.Add($"models.sources[{i}].keyRef");
             }
@@ -71,7 +79,7 @@ public sealed class SecretReferenceSyntaxCheck : ISetupVerificationCheck
             }
 
             checkedCount++;
-            if (value.ValueKind != JsonValueKind.String || !SecretReferences.IsValid(value.GetString()!, SecretReferences.SecretStoreFamilies))
+            if (value.ValueKind != JsonValueKind.String || !SecretReferences.IsValid(value.GetString()!, SecretReferences.SecretStoreFamilies, _naming))
             {
                 problems.Add(_settingsPrefix + key);
             }
@@ -91,9 +99,9 @@ public sealed class SecretReferenceSyntaxCheck : ISetupVerificationCheck
         _secretNameFragments.Any(fragment => key.Contains(fragment, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>True when the bootstrap reference is well formed and uses the family its provider names (doc 45 section 1.6).</summary>
-    private static bool IsBootstrapFor(string kekRef, string kekProvider)
+    private bool IsBootstrapFor(string kekRef, string kekProvider)
     {
-        if (!SecretReferences.IsValid(kekRef, SecretReferences.BootstrapFamilies))
+        if (!SecretReferences.IsValid(kekRef, SecretReferences.BootstrapFamilies, _naming))
         {
             return false;
         }
@@ -106,6 +114,6 @@ public sealed class SecretReferenceSyntaxCheck : ISetupVerificationCheck
             "systemd-creds" => SecretReferenceFamily.SystemdCreds,
             _ => SecretReferenceFamily.None,
         };
-        return SecretReferences.Classify(kekRef) == expected;
+        return SecretReferences.Classify(kekRef, _naming) == expected;
     }
 }

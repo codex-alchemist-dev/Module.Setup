@@ -13,7 +13,7 @@ namespace Cdax.Setup;
 /// <b>Scheme, version 1.</b> The hash is the lowercase hex SHA-256 of this byte stream, built in order:
 /// </para>
 /// <list type="number">
-/// <item><description>The header text <c>bazaar-template-hash/v1</c> followed by a line feed (U+000A).</description></item>
+/// <item><description>The header text (<see cref="SetupNamingOptions.TemplateHashHeader"/>, default <c>cdax-template-hash/v1</c>) followed by a line feed (U+000A).</description></item>
 /// <item><description>The text <c>template.json</c> and a line feed.</description></item>
 /// <item><description>The canonical JSON of the normalized template model (the form written by <see cref="SetupPlanCanonicalizer"/>:
 /// UTF-8, object keys sorted ordinally, no insignificant whitespace, defaults filled in, set-like lists sorted). The file's own
@@ -29,16 +29,17 @@ namespace Cdax.Setup;
 /// </remarks>
 public static class TemplateHash
 {
-    private const string _header = "bazaar-template-hash/v1\n";
-
     /// <summary>The hash of a normalized template and the bytes of each seed it names. <paramref name="seeds"/> is keyed by relative path.</summary>
-    public static string Compute(SetupTemplate template, IReadOnlyDictionary<string, byte[]> seeds)
+    /// <param name="template">The normalized template.</param>
+    /// <param name="seeds">The bytes of each seed the template names, keyed by relative path.</param>
+    /// <param name="naming">The host's naming (its hash header). Default: <see cref="SetupNamingOptions.Default"/>.</param>
+    public static string Compute(SetupTemplate template, IReadOnlyDictionary<string, byte[]> seeds, SetupNamingOptions? naming = null)
     {
         ArgumentNullException.ThrowIfNull(template);
         ArgumentNullException.ThrowIfNull(seeds);
 
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-        hash.AppendData(Utf8(_header));
+        hash.AppendData(Utf8((naming ?? SetupNamingOptions.Default).TemplateHashHeader + "\n"));
 
         var node = JsonSerializer.SerializeToNode(template, SetupTemplateJsonContext.Default.SetupTemplate);
         hash.AppendData(Utf8(SetupTemplateConstants.ManifestFileName + "\n"));
