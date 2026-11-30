@@ -73,6 +73,7 @@ public static partial class SetupPlanValidator
         ValidateStorage(plan, issues);
         NormalizeModules(plan, issues, naming);
         ValidateNetwork(plan, registry, issues);
+        ValidateSignIn(plan, issues);
         ValidateReleaseChannel(plan, registry, issues);
         ValidateUpdatePolicy(plan, issues);
         ValidateIdentityKek(plan, issues);
@@ -470,6 +471,65 @@ public static partial class SetupPlanValidator
             .OrderBy(name => name, StringComparer.Ordinal).ToList();
         plan.Modules.Clear();
         plan.Modules.AddRange(normalized);
+    }
+
+    /// <summary>
+    /// The relying-party id is a bare, non-IP host name; every origin is https (or http for localhost only), has no path,
+    /// and sits on the relying-party id or a subdomain of it. Origins are normalized to a sorted, distinct list. Shape only: no DNS or TLS check.
+    /// </summary>
+    private static void ValidateSignIn(SetupPlan plan, List<SetupValidationIssue> issues)
+    {
+        var signIn = plan.SignIn;
+        var rpId = signIn.RpId;
+        var rpIdOk = !IsBlank(rpId)
+            && Uri.CheckHostName(rpId) == UriHostNameType.Dns
+            && string.Equals(rpId, rpId.ToLowerInvariant(), StringComparison.Ordinal)
+            && !rpId.EndsWith('.');
+        if (!rpIdOk)
+        {
+            issues.Add(Error("signin.rpId", "must be a lower-case host name with no scheme, port or path, and not an IP address."));
+        }
+
+        if (signIn.Origins.Count is 0 or > SetupSignInSection.MaxOrigins)
+        {
+            issues.Add(Error("signin.origins", $"must list 1 to {SetupSignInSection.MaxOrigins.ToString(System.Globalization.CultureInfo.InvariantCulture)} origins."));
+            return;
+        }
+
+        var normalized = new List<string>();
+        for (var index = 0; index < signIn.Origins.Count; index++)
+        {
+            var path = "signin.origins[" + index.ToString(System.Globalization.CultureInfo.InvariantCulture) + "]";
+            var text = signIn.Origins[index]?.Trim() ?? "";
+            if (!Uri.TryCreate(text, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https")
+                || !string.IsNullOrEmpty(uri.UserInfo) || !string.IsNullOrEmpty(uri.Query) || !string.IsNullOrEmpty(uri.Fragment)
+                || uri.AbsolutePath != "/")
+            {
+                issues.Add(Error(path, "must be an http or https origin with no path, query or credentials."));
+                continue;
+            }
+
+            if (uri.Scheme == "http" && !string.Equals(uri.Host, "localhost", StringComparison.Ordinal))
+            {
+                issues.Add(Error(path, "must be https; http is accepted only for localhost."));
+                continue;
+            }
+
+            if (rpIdOk && !(uri.Host == rpId || uri.Host.EndsWith("." + rpId, StringComparison.Ordinal)))
+            {
+                issues.Add(Error(path, "the host must be signin.rpId or a subdomain of it."));
+                continue;
+            }
+
+            normalized.Add(uri.GetLeftPart(UriPartial.Authority));
+        }
+
+        if (normalized.Count == signIn.Origins.Count)
+        {
+            var distinct = normalized.Distinct(StringComparer.Ordinal).OrderBy(origin => origin, StringComparer.Ordinal).ToList();
+            signIn.Origins.Clear();
+            signIn.Origins.AddRange(distinct);
+        }
     }
 
     /// <summary>
