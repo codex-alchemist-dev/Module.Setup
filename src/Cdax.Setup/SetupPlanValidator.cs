@@ -12,7 +12,7 @@ namespace Cdax.Setup;
 /// </summary>
 public static partial class SetupPlanValidator
 {
-    private static readonly string[] _releaseChannels = ["alpha", "beta", "stable", "ltsc", "latest-commit"];
+    private static readonly string[] _releaseChannels = ["beta", "stable", "ltsc", "nightly"];
     private static readonly string[] _updateModes = ["automatic", "manual"];
     private static readonly string[] _kekProviders = ["env", "file", "dpapi", "systemd-creds"];
     private static readonly string[] _identityKekProviders = ["file", "dpapi", "openbao", "tpm"];
@@ -187,7 +187,7 @@ public static partial class SetupPlanValidator
 
         if (!_releaseChannels.Contains(install.ReleaseChannel, StringComparer.Ordinal))
         {
-            issues.Add(Error("install.releaseChannel", "must be alpha, beta, stable, ltsc or latest-commit."));
+            issues.Add(Error("install.releaseChannel", "must be ltsc, stable, beta or nightly."));
         }
 
         if (!_updateModes.Contains(install.UpdatePolicy.Security, StringComparer.Ordinal))
