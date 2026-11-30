@@ -14,9 +14,9 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>
   <PropertyGroup>
-    <!-- Supported targets: net10.0 (LTS, blocking) and net11.0 (stable, blocking).
+    <!-- Supported targets: net11.0 (current stable, blocking).
          net12.0 (preview) is added only when IncludeNet12=true, e.g. in the advisory CI row. -->
-    <CdaxTargetFrameworks>net10.0;net11.0</CdaxTargetFrameworks>
+    <CdaxTargetFrameworks>net11.0</CdaxTargetFrameworks>
     <CdaxTargetFrameworks Condition="'$(IncludeNet12)' == 'true'">$(CdaxTargetFrameworks);net12.0</CdaxTargetFrameworks>
   </PropertyGroup>
 </Project>

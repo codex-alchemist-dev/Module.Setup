@@ -8,8 +8,4 @@
   <ItemGroup>
     <ProjectReference Include="..\Cdax.Setup.Abstractions\Cdax.Setup.Abstractions.csproj" />
   </ItemGroup>
-  <ItemGroup>
-    <!-- net10.0 does not ship the DI abstractions in its shared framework, so the package is referenced explicitly on every target. -->
-    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
-  </ItemGroup>
 </Project>
