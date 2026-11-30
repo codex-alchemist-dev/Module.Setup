@@ -17,12 +17,8 @@ public sealed record TemplateSeedReference(string KeyPath, string RelativePath);
 internal static partial class TemplateValidator
 {
     private const int _maxNameLength = 100;
-    private const int _maxColumnLength = 40;
-    private const int _maxColumns = 20;
     private const int _maxSeedPathLength = 200;
     private const int _maxPermissionsPerRole = 64;
-    private const int _maxPresetValueLength = 256;
-    private const int _maxPresetKeys = 64;
 
     /// <summary>A seed path: relative, forward-slash, one or more segments, each starting with a letter, digit, dash or underscore, ending in <c>.md</c>.</summary>
     [GeneratedRegex(@"^(?:[A-Za-z0-9_-][A-Za-z0-9_.-]*/)*[A-Za-z0-9_-][A-Za-z0-9_.-]*\.md$", RegexOptions.CultureInvariant)]
@@ -31,10 +27,6 @@ internal static partial class TemplateValidator
     /// <summary>An opaque permission string. Its meaning belongs to the authorization model (doc 15), not to the template.</summary>
     [GeneratedRegex(@"^[a-z][a-z0-9_.:-]{0,63}$", RegexOptions.CultureInvariant)]
     private static partial Regex PermissionRegex();
-
-    /// <summary>A preset key: a letter, then letters, digits, dots, dashes or underscores.</summary>
-    [GeneratedRegex(@"^[A-Za-z][A-Za-z0-9_.-]{0,63}$", RegexOptions.CultureInvariant)]
-    private static partial Regex PresetKeyRegex();
 
     /// <summary>Checks and normalizes <paramref name="template"/>, adds every issue found, and returns the seed references in a stable order.</summary>
     public static List<TemplateSeedReference> Validate(SetupTemplate template, ISetupSettingCatalog registry, List<SetupValidationIssue> issues, SetupNamingOptions? naming = null)
@@ -61,11 +53,7 @@ internal static partial class TemplateValidator
         ValidateModules(template, issues, naming ?? SetupNamingOptions.Default);
         ValidateSettings(template, registry, issues);
         ValidateRoles(template, issues);
-        ValidateSlugList(template.GcTypes, "gcTypes", issues);
-        ValidateKanban(template, issues);
-        ValidatePresets(template.CalendarPresets, "calendarPresets", issues);
-        ValidatePresets(template.QuotaPresets, "quotaPresets", issues);
-        ValidateSlugList(template.SoulPresets, "soulPresets", issues);
+        SetupExtensionChecks.Run(template.Extensions, (naming ?? SetupNamingOptions.Default).TemplateExtensions, issues);
 
         return ValidateSeeds(template, issues);
     }
@@ -158,115 +146,6 @@ internal static partial class TemplateValidator
 
         template.Roles.Sort((a, b) => string.CompareOrdinal(a.Id, b.Id));
     }
-
-    private static void ValidateKanban(SetupTemplate template, List<SetupValidationIssue> issues)
-    {
-        if (template.KanbanColumns.Count is 0 or > _maxColumns)
-        {
-            issues.Add(Error("kanbanColumns", $"must list 1 to {_maxColumns} columns."));
-        }
-
-        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        for (var i = 0; i < template.KanbanColumns.Count; i++)
-        {
-            var column = template.KanbanColumns[i];
-            var path = $"kanbanColumns[{i}]";
-            if (IsBlank(column) || column.Length > _maxColumnLength || column.Any(char.IsControl))
-            {
-                issues.Add(Error(path, $"must be 1 to {_maxColumnLength} characters with no control characters."));
-                continue;
-            }
-
-            if (string.Equals(column, SetupTemplateConstants.BlockedColumn, StringComparison.OrdinalIgnoreCase))
-            {
-                issues.Add(Error(path, "is not a column: Blocked is marked automatically (doc 12), so remove it from the list."));
-                continue;
-            }
-
-            if (!seen.Add(column))
-            {
-                issues.Add(Error(path, "is listed more than once; column names are unique, ignoring case."));
-            }
-        }
-    }
-
-    /// <summary>A set of slugs: each must be a slug and listed once. Normalized to sorted order.</summary>
-    private static void ValidateSlugList(List<string> values, string section, List<SetupValidationIssue> issues)
-    {
-        if (values.Count > SetupTemplateConstants.MaxListEntries)
-        {
-            issues.Add(Error(section, $"must list at most {SetupTemplateConstants.MaxListEntries} entries."));
-        }
-
-        var seen = new HashSet<string>(StringComparer.Ordinal);
-        for (var i = 0; i < values.Count; i++)
-        {
-            if (!SetupPlanValidator.IsSlug(values[i] ?? string.Empty))
-            {
-                issues.Add(Error($"{section}[{i}]", "must be a lower-case slug, up to 63 characters."));
-            }
-            else if (!seen.Add(values[i]))
-            {
-                issues.Add(Error($"{section}[{i}]", "is listed more than once."));
-            }
-        }
-
-        Normalize(values);
-    }
-
-    /// <summary>
-    /// Calendar and quota presets (doc 24, doc 09). Only the shape is checked: a named preset, opaque keys, and scalar values. The
-    /// meaning of each key belongs to the module that reads it.
-    /// </summary>
-    private static void ValidatePresets(
-        Dictionary<string, Dictionary<string, JsonElement>> presets,
-        string section,
-        List<SetupValidationIssue> issues)
-    {
-        if (presets.Count > SetupTemplateConstants.MaxPresets)
-        {
-            issues.Add(Error(section, $"must hold at most {SetupTemplateConstants.MaxPresets} presets."));
-        }
-
-        foreach (var name in presets.Keys.OrderBy(k => k, StringComparer.Ordinal))
-        {
-            var presetPath = section + "." + name;
-            if (!SetupPlanValidator.IsSlug(name))
-            {
-                issues.Add(Error(presetPath, "must be a lower-case slug, up to 63 characters."));
-                continue;
-            }
-
-            var values = presets[name];
-            if (values.Count == 0 || values.Count > _maxPresetKeys)
-            {
-                issues.Add(Error(presetPath, $"must hold 1 to {_maxPresetKeys} keys."));
-            }
-
-            foreach (var key in values.Keys.OrderBy(k => k, StringComparer.Ordinal))
-            {
-                var keyPath = presetPath + "." + key;
-                if (!PresetKeyRegex().IsMatch(key))
-                {
-                    issues.Add(Error(keyPath, "must be a letter, then letters, digits, dots, dashes or underscores, up to 64 characters."));
-                    continue;
-                }
-
-                if (!IsScalar(values[key]))
-                {
-                    issues.Add(Error(keyPath, "must be a string, a number or a boolean."));
-                }
-            }
-        }
-    }
-
-    private static bool IsScalar(JsonElement value) => value.ValueKind switch
-    {
-        JsonValueKind.Number => true,
-        JsonValueKind.True or JsonValueKind.False => true,
-        JsonValueKind.String => (value.GetString() ?? string.Empty).Length <= _maxPresetValueLength,
-        _ => false,
-    };
 
     /// <summary>
     /// Seed paths (doc 45 section 1.8, doc 18). A path is relative, uses forward slashes, has no traversal segment, no leading

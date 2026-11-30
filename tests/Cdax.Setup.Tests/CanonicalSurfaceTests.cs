@@ -17,11 +17,11 @@ public sealed class CanonicalSurfaceTests
     [Fact]
     public void LeavesFlattenNestedValuesToDottedPaths()
     {
-        var node = JsonNode.Parse("""{ "plan": { "name": "bazaar", "count": 2 } }""");
+        var node = JsonNode.Parse("""{ "plan": { "name": "widget", "count": 2 } }""");
 
         var leaves = SetupPlanCanonicalizer.Leaves(node);
 
-        Assert.Equal("\"bazaar\"", leaves["plan.name"]);
+        Assert.Equal("\"widget\"", leaves["plan.name"]);
         Assert.Equal("2", leaves["plan.count"]);
     }
 
@@ -45,7 +45,7 @@ public sealed class ReadmeExampleTests
         var naming = new SetupNamingOptions { ModulePrefix = "Resibo" };
 
         Assert.True(SetupPlanValidator.IsModuleName("Resibo.Ledger", naming));
-        Assert.False(SetupPlanValidator.IsModuleName("Bazaar.Ledger", naming));
+        Assert.False(SetupPlanValidator.IsModuleName("Other.Ledger", naming));
     }
 
     [Fact]

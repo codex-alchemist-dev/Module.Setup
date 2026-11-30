@@ -53,7 +53,7 @@ public interface ISetupSettingAudit
 
 /// <summary>A caller proved by a bearer token, as the provisioning API sees it.</summary>
 /// <param name="Id">Principal id.</param>
-/// <param name="Kind">Principal kind, such as <c>human</c> or <c>agent</c>.</param>
+/// <param name="Kind">Principal kind, such as <c>human</c> or <c>service</c>.</param>
 public sealed record SetupPrincipal(Guid Id, string Kind);
 
 /// <summary>Validates the bearer token of a provisioning call. The host adapts its connection authenticator to it.</summary>

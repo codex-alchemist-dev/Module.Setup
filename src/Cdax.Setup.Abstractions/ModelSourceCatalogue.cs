@@ -58,7 +58,11 @@ public sealed class ModelSourceCatalogue : IModelSourceCatalogue
         _byName = byName.ToFrozenDictionary(StringComparer.Ordinal);
     }
 
-    /// <summary>The shipped default catalogue (doc 05). Free tiers, terms risk and training flags are the operator's to read; this holds the facts a row needs.</summary>
+    /// <summary>
+    /// The shipped default catalogue: public providers and local runtimes only. A host adds its own entries by building a
+    /// <see cref="ModelSourceCatalogue"/> and passing it in <see cref="SetupNamingOptions.ModelSources"/>. Free tiers, terms risk and
+    /// training flags are the operator's to read; this holds the facts a row needs.
+    /// </summary>
     public static ModelSourceCatalogue Default { get; } = new(
     [
         new("anthropic-direct", "first_party", "anthropic_messages", "https://api.anthropic.com", "api_key", ["anthropic", "anthropic-owner"]),
@@ -66,8 +70,6 @@ public sealed class ModelSourceCatalogue : IModelSourceCatalogue
         new("openai", "first_party", "openai_chat", "https://api.openai.com/v1", "bearer", []),
         new("openrouter", "aggregator", "openai_chat", "https://openrouter.ai/api/v1", "bearer", []),
         new("huggingface", "aggregator", "openai_chat", "https://router.huggingface.co/v1", "bearer", ["hugging-face"]),
-        // Doc 05b: the owner's base URL (127.0.0.1) wins over the localhost spelling in doc 05.
-        new("freellmapi", "gateway", "openai_chat", "http://127.0.0.1:3001/v1", "bearer", []),
         new("ollama", "local", "openai_chat", "http://localhost:11434/v1", "none", []),
         new("lm-studio", "local", "openai_chat", "http://127.0.0.1:1234/v1", "none", ["lmstudio"]),
     ]);

@@ -20,19 +20,19 @@ public sealed record SetupLoadResult(SetupPlan? Plan, string? PlanHash, IReadOnl
 /// </summary>
 public static class SetupPlanLoader
 {
-    /// <summary>The keys each object may hold, by path. Arrays use <c>[]</c>. Paths not listed here are free-form (the settings block).</summary>
+    /// <summary>The keys each object may hold, by path. Arrays use <c>[]</c>. Paths not listed here are free-form (the settings and extensions blocks).</summary>
     private static readonly Dictionary<string, string[]> _allowedKeys = new(StringComparer.Ordinal)
     {
         [""] =
         [
             "schemaVersion", "install", "storage", "database", "custody", "owner", "privacy", "backups", "models", "email",
-            "scamMailProtocol", "company", "modules", "network", "firstRun", "settings",
+            "scamMailProtocol", "company", "modules", "network", "extensions", "settings",
         ],
         ["install"] = ["companyName", "companySlug", "locale", "timezone", "releaseChannel", "updatePolicy"],
         ["install.updatePolicy"] = ["security", "other"],
         ["storage"] = ["instanceClass", "volume"],
         ["storage.volume"] = ["provider", "container", "containerKind", "maxGb", "serviceAccount"],
-        ["database"] = ["postgresMajor", "dataRoot", "gcPartitionCount"],
+        ["database"] = ["postgresMajor", "dataRoot"],
         ["custody"] = ["kekProvider", "kekRef", "identityKek", "auditAnchorTarget", "mergeCredential"],
         ["custody.mergeCredential"] = ["kind", "appIdRef"],
         ["owner"] = ["displayName", "requireSecondFactor", "recovery"],
@@ -45,7 +45,6 @@ public static class SetupPlanLoader
         ["scamMailProtocol"] = ["enabled"],
         ["company"] = ["source"],
         ["network"] = ["statusBind", "statusPort"],
-        ["firstRun"] = ["seedGeneralGc", "generalGcTitle", "seedDefaultAgent", "defaultAgentName", "defaultAgentPurpose", "defaultAgentSources", "defaultAgentProfile", "acceptConstitution"],
     };
 
     /// <summary>Paths whose value may be JSON null (the typed plan's nullable properties). Every other null is an error.</summary>

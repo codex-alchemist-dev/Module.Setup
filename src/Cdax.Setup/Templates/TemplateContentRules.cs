@@ -4,7 +4,9 @@ namespace Cdax.Setup;
 
 /// <summary>
 /// What a template never contains (doc 45 section 1.8). Two checks run on <c>template.json</c>: a deny-list of key names, grouped by
-/// category, and a scan of every string (values and key names) for a secret reference. Messages built from these rules name the
+/// category, and a scan of every string (values and key names) for a secret reference. The built-in rules are generic (secrets,
+/// personal data, an owner identity, accounts). A host adds names of its own domain through
+/// <see cref="SetupNamingOptions.TemplateDeniedNames"/>; it cannot remove the built-in ones. Messages built from these rules name the
 /// path and the category, never the value that was found.
 /// </summary>
 /// <remarks>
@@ -17,12 +19,6 @@ public static partial class TemplateContentRules
 {
     /// <summary>A secret or a reference to one.</summary>
     public const string SecretCategory = "a secret or a reference to one";
-
-    /// <summary>GC messages (doc 01). Templates carry GC types, never messages.</summary>
-    public const string GcMessageCategory = "GC messages";
-
-    /// <summary>Soul instances, memories and agent history (doc 07, doc 08).</summary>
-    public const string SoulCategory = "Soul instances, memories or agent history";
 
     /// <summary>Personal data about any person.</summary>
     public const string PersonalDataCategory = "personal data";
@@ -39,27 +35,6 @@ public static partial class TemplateContentRules
         ["accesstoken"] = SecretCategory,
         ["refreshtoken"] = SecretCategory,
         ["bearertoken"] = SecretCategory,
-
-        ["message"] = GcMessageCategory,
-        ["messages"] = GcMessageCategory,
-        ["gcmessage"] = GcMessageCategory,
-        ["gcmessages"] = GcMessageCategory,
-        ["gcmessageversion"] = GcMessageCategory,
-        ["gcmessageversions"] = GcMessageCategory,
-        ["transcript"] = GcMessageCategory,
-        ["transcripts"] = GcMessageCategory,
-
-        ["soul"] = SoulCategory,
-        ["souls"] = SoulCategory,
-        ["soulinstance"] = SoulCategory,
-        ["soulinstances"] = SoulCategory,
-        ["memory"] = SoulCategory,
-        ["memories"] = SoulCategory,
-        ["agenthistory"] = SoulCategory,
-        ["agentmemory"] = SoulCategory,
-        ["agentmemories"] = SoulCategory,
-        ["soulmemory"] = SoulCategory,
-        ["soulmemories"] = SoulCategory,
 
         ["personaldata"] = PersonalDataCategory,
         ["personal"] = PersonalDataCategory,
@@ -124,15 +99,23 @@ public static partial class TemplateContentRules
 
     /// <summary>
     /// The category a key name falls under, or null when the name is allowed. The result is a category label, never the name's
-    /// value, so an error built from it does not repeat anything the author wrote.
+    /// value, so an error built from it does not repeat anything the author wrote. <paramref name="extraNames"/> are the host's additions.
     /// </summary>
-    public static string? KeyCategory(string name)
+    public static string? KeyCategory(string name, IReadOnlyList<SetupDeniedName>? extraNames = null)
     {
         ArgumentNullException.ThrowIfNull(name);
         var normalized = Normalize(name);
         if (_deniedNames.TryGetValue(normalized, out var category))
         {
             return category;
+        }
+
+        foreach (var extra in extraNames ?? [])
+        {
+            if (string.Equals(Normalize(extra.Name), normalized, StringComparison.Ordinal))
+            {
+                return extra.Category;
+            }
         }
 
         foreach (var (suffix, suffixCategory) in _deniedSuffixes)

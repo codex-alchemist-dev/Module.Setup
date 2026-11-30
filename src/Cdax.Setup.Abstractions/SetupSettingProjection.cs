@@ -61,8 +61,11 @@ public static class SetupSettingProjection
     /// <summary>Registry key set by <c>email.backend</c> (wire form snake_case; <c>none</c> while email is off).</summary>
     public const string MailBackendKey = "mail.backend";
 
-    /// <summary>The back end ids an enabled email section may name (doc 22 back ends table), in plan form.</summary>
-    public static readonly IReadOnlyList<string> MailBackends = ["bazaar_client", "imap_smtp", "cloudflare", "builtin_server"];
+    /// <summary>
+    /// The neutral default back end ids an enabled email section may name, in plan form. A host with other back ends (for example
+    /// its own built-in client) passes its list in <see cref="SetupNamingOptions.MailBackends"/>.
+    /// </summary>
+    public static readonly IReadOnlyList<string> MailBackends = ["imap_smtp", "cloudflare", "builtin_server"];
 
     /// <summary>The registry keys a derived plan path feeds, or empty when the path is not one of the mapped plan fields.</summary>
     public static IReadOnlyList<string> DerivedKeysForPath(string planPath) => planPath switch
@@ -137,14 +140,15 @@ public static class SetupSettingProjection
     }
 
     /// <summary>
-    /// True when the email section is coherent: off with no back end, or on with one of <see cref="MailBackends"/>. The registry checks
-    /// each key alone, so this rule across the two keys lives here, for the validator and the apply step both.
+    /// True when the email section is coherent: off with no back end, or on with one of <paramref name="mailBackends"/> (default
+    /// <see cref="MailBackends"/>). The registry checks each key alone, so this rule across the two keys lives here, for the validator
+    /// and the apply step both.
     /// </summary>
-    public static bool IsEmailChoiceCoherent(SetupPlan plan)
+    public static bool IsEmailChoiceCoherent(SetupPlan plan, IReadOnlyList<string>? mailBackends = null)
     {
         ArgumentNullException.ThrowIfNull(plan);
         return plan.Email.Enabled
-            ? MailBackends.Contains(plan.Email.Backend, StringComparer.Ordinal)
+            ? (mailBackends ?? MailBackends).Contains(plan.Email.Backend, StringComparer.Ordinal)
             : plan.Email.Backend.Length == 0;
     }
 

@@ -102,7 +102,12 @@ internal static class SetupKeyResolver
 
             if (info.Kind == JsonTypeInfoKind.Dictionary)
             {
-                // Only the settings block is a dictionary. Its keys are registry names, and those contain dots, so the rest is one key.
+                if (steps.Count > 0 && string.Equals(steps[0].Name, SetupExtensionKeys.Container, StringComparison.Ordinal))
+                {
+                    return Fail(typed, "is an extension value; extensions are set in the setup file, not by a flag or an environment variable.");
+                }
+
+                // Only the settings and extensions blocks are dictionaries. Its keys are registry names, and those contain dots, so the rest is one key.
                 return ResolveSetting(string.Join('.', segments.Skip(i)), typed, steps, registry);
             }
 
