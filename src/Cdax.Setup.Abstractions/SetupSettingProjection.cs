@@ -165,7 +165,7 @@ public static class SetupSettingProjection
     private static void Add(SortedDictionary<string, SetupProjectedSetting> projected, string key, string path, JsonElement value) =>
         projected.TryAdd(key, new SetupProjectedSetting(key, path, value));
 
-    /// <summary>The registry's enum wire form is snake_case, so the plan's <c>latest-commit</c> is <c>latest_commit</c>.</summary>
+    /// <summary>The registry's enum wire form is snake_case: lower-case, with a hyphen in a plan name becoming an underscore.</summary>
     private static string WireChannel(string channel) => channel.Replace('-', '_');
 
     /// <summary>The registry's merge credential enum is <c>owner_app</c> or <c>linked_user</c>; the plan says <c>owner_linked</c> for the second.</summary>

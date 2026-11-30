@@ -84,7 +84,7 @@ public sealed class SetupInstallSection
     /// <summary>An IANA time zone name. Checked for shape only; the platform's time-zone database is not read here.</summary>
     public string Timezone { get; init; } = "UTC";
 
-    /// <summary>Release channel (docs/VERSIONING.md): alpha, beta, stable, ltsc or latest-commit.</summary>
+    /// <summary>Release channel: ltsc, stable, beta or nightly (owner decision 2026-11-30).</summary>
     public string ReleaseChannel { get; init; } = "beta";
 
     /// <summary>The update policy for security and other updates.</summary>
