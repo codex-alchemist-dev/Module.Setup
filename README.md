@@ -10,7 +10,7 @@ Status: contracts and pure logic only. Providers and host-bound parts (Postgres,
 - `src/Cdax.Setup` (`Cdax.Setup`): validator, change planner, plan loader, secret-reference rules and template rules. Depends on Abstractions.
 - `tests/Cdax.Setup.Tests`: unit tests for the public API.
 
-Targets: `net10.0` (LTS) and `net11.0` (stable), both blocking in CI. `net12.0` (preview) is built only when `IncludeNet12=true`, in an advisory CI row.
+Targets: .NET 11 (current stable, `net11.0`), blocking in CI. The .NET 12 preview (`net12.0`) is built only when `IncludeNet12=true`, in an advisory CI row.
 
 ## Usage
 

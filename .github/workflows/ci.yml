@@ -19,11 +19,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - tfm: net10.0
-            label: Build and test (.NET 10, LTS)
-            advisory: false
-            format: false
-            include12: false
           - tfm: net11.0
             label: Build, test and format (.NET 11, stable)
             advisory: false
@@ -42,7 +37,6 @@ jobs:
         with:
           global-json-file: global.json
           dotnet-version: |
-            10.0.x
             11.0.x
       - name: Drop SDK pin for the preview row
         if: matrix.include12
