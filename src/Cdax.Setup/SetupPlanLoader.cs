@@ -143,6 +143,13 @@ public static class SetupPlanLoader
         {
             foreach (var item in element.EnumerateArray())
             {
+                // A null item would reach the typed plan as a null entry and fail later in the validator. Report it here instead.
+                if (item.ValueKind == JsonValueKind.Null)
+                {
+                    issues.Add(Error(path + "[]", "must not hold null; remove the item."));
+                    continue;
+                }
+
                 Walk(item, path + "[]", issues);
             }
 
