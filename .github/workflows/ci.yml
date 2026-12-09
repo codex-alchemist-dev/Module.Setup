@@ -38,9 +38,20 @@ jobs:
           global-json-file: global.json
           dotnet-version: |
             11.0.x
-      - name: Drop SDK pin for the preview row
+      - name: Install the .NET 12 preview SDK when the runner offers it
+        id: sdk12
         if: matrix.include12
+        continue-on-error: true
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: "12.0.x"
+          dotnet-quality: preview
+      - name: Drop SDK pin for the preview row
+        if: matrix.include12 && steps.sdk12.outcome == 'success'
         run: rm -f global.json
+      - name: Report when the preview SDK is not available
+        if: matrix.include12 && steps.sdk12.outcome != 'success'
+        run: echo "::notice::The .NET 12 preview SDK is not available on this runner yet; this advisory job builds nothing."
       - name: Format check
         if: matrix.format
         run: |
@@ -48,6 +59,8 @@ jobs:
             dotnet format "$p" --verify-no-changes
           done
       - name: Build (Release)
+        if: ${{ !matrix.include12 || steps.sdk12.outcome == 'success' }}
         run: dotnet build src/Cdax.Setup/Cdax.Setup.csproj -c Release -f ${{ matrix.tfm }} -p:IncludeNet12=${{ matrix.include12 }}
       - name: Test (Release)
+        if: ${{ !matrix.include12 || steps.sdk12.outcome == 'success' }}
         run: dotnet test tests/Cdax.Setup.Tests/Cdax.Setup.Tests.csproj -c Release -f ${{ matrix.tfm }} -p:IncludeNet12=${{ matrix.include12 }}
