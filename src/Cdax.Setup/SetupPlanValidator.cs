@@ -30,9 +30,9 @@ public static partial class SetupPlanValidator
     [GeneratedRegex("^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$", RegexOptions.CultureInvariant)]
     private static partial Regex ImportIdRegex();
 
-    private static readonly ConcurrentDictionary<string, Regex> ModuleNameRegexes = new(StringComparer.Ordinal);
+    private static readonly ConcurrentDictionary<string, Regex> _moduleNameRegexes = new(StringComparer.Ordinal);
 
-    private static Regex ModuleNameRegex(string prefix) => ModuleNameRegexes.GetOrAdd(
+    private static Regex ModuleNameRegex(string prefix) => _moduleNameRegexes.GetOrAdd(
         prefix,
         static p => new Regex("^" + Regex.Escape(p) + @"\.[A-Za-z][A-Za-z0-9.]*$", RegexOptions.CultureInvariant));
 
