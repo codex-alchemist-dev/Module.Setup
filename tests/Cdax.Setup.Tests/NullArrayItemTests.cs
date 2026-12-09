@@ -13,4 +13,13 @@ public sealed class NullArrayItemTests
         Assert.Null(result.PlanHash);
         Assert.Contains(result.Issues, issue => issue.Severity == SetupIssueSeverity.Error && issue.Path == "models.sources[]");
     }
+
+    [Fact]
+    public void NullItemInSigninOriginsIsAnErrorAtThatArray()
+    {
+        var result = SetupPlanLoader.Load(ExtensionTests.Plan(""", "signin": { "origins": [ null ] }"""), new EmptyCatalog());
+
+        Assert.Null(result.Plan);
+        Assert.Contains(result.Issues, issue => issue.Severity == SetupIssueSeverity.Error && issue.Path == "signin.origins[]");
+    }
 }
