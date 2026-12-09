@@ -4,14 +4,22 @@ namespace Cdax.Setup.Tests;
 
 public sealed class NullArrayItemTests
 {
-    [Theory]
-    [InlineData(""", "models": { "sources": [null] }""", "models.sources[]")]
-    [InlineData(""", "signin": { "origins": [null] }""", "signin.origins[]")]
-    public void NullArrayItemIsAnIssueNotAnException(string extra, string path)
+    [Fact]
+    public void NullArrayItemIsAnErrorAtThatArrayAndNoPlanIsReturned()
     {
-        var result = SetupPlanLoader.Load(ExtensionTests.Plan(extra), new EmptyCatalog());
+        var result = SetupPlanLoader.Load(ExtensionTests.Plan(""", "models": { "sources": [ null ] }"""), new EmptyCatalog());
 
         Assert.Null(result.Plan);
-        Assert.Contains(result.Issues, issue => issue.Path == path && issue.Severity == SetupIssueSeverity.Error);
+        Assert.Null(result.PlanHash);
+        Assert.Contains(result.Issues, issue => issue.Severity == SetupIssueSeverity.Error && issue.Path == "models.sources[]");
+    }
+
+    [Fact]
+    public void NullItemInSigninOriginsIsAnErrorAtThatArray()
+    {
+        var result = SetupPlanLoader.Load(ExtensionTests.Plan(""", "signin": { "origins": [ null ] }"""), new EmptyCatalog());
+
+        Assert.Null(result.Plan);
+        Assert.Contains(result.Issues, issue => issue.Severity == SetupIssueSeverity.Error && issue.Path == "signin.origins[]");
     }
 }

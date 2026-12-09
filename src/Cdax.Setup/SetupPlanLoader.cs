@@ -143,10 +143,10 @@ public static class SetupPlanLoader
         {
             foreach (var item in element.EnumerateArray())
             {
-                // No array in the file holds nulls; one would reach the typed plan as a null element.
+                // A null item would reach the typed plan as a null entry and fail later in the validator. Report it here instead.
                 if (item.ValueKind == JsonValueKind.Null)
                 {
-                    issues.Add(Error(path + "[]", "must not hold a null item."));
+                    issues.Add(Error(path + "[]", "must not hold null; remove the item."));
                     continue;
                 }
 
